@@ -8,7 +8,7 @@
   const accelAt = (v, R = CAR) => Math.max(0, R.push * (1 - (v / R.top) ** 2)) + .05;
   function spawn(T, s) {
     const p = T.at(s);
-    return { x: p.x, y: p.y, z: p.z, h: p.h, dir: p.h, v: 0, steer: 0, i: Math.floor(((s % T.L) + T.L) % T.L / T.ds) % T.n, s: ((s % T.L) + T.L) % T.L, d: 0, slip: 0, grass: false, hit: 0, hitCool: 0, travelled: 0, up: 0, vy: 0, jumped: 0, landed: 0 };
+    return { x: p.x, y: p.y, z: p.z, h: p.h, dir: p.h, v: 0, steer: 0, i: Math.floor(((s % T.L) + T.L) % T.L / T.ds) % T.n, s: ((s % T.L) + T.L) % T.L, d: 0, slip: 0, grass: false, hit: 0, hitCool: 0, travelled: 0, boost: 1, up: 0, vy: 0, jumped: 0, landed: 0 };
   }
   // input: {steer -1..1, gas 0..1, brake 0..1}; help: 0..1 from the adaptive coach
   function step(c, T, input, help, pace, dt) {
@@ -27,7 +27,7 @@
       if (c.v > pace.v[vi] * (1.32 - help * .3) && ahead) { gas = 0; brake = Math.max(brake, .35 + help * .4); c.helping = true; }
     }
     let a = 0;
-    if (gas) a += accelAt(c.v, CAR) * gas * (grass ? .4 : 1) * (air ? .2 : 1);
+    if (gas) a += accelAt(c.v / c.boost, CAR) * c.boost * gas * (grass ? .4 : 1) * (air ? .2 : 1);
     if (brake) a -= c.v > .5 ? CAR.brake * brake * (grass ? .6 : 1) : (gas ? 0 : 5);
     if (!gas && !brake) a -= Math.sign(c.v) * 2.2;
     a -= c.v * Math.abs(c.v) * .0004 + here.slope * 6;
@@ -35,7 +35,7 @@
     if (grass && c.v > 13) a -= (c.v - 13) * (wet ? .7 : 1.5);
     const was = c.v; c.v += a * dt;
     if (!gas && !brake && was * c.v <= 0) c.v = 0;
-    c.v = Math.max(-CAR.reverse, Math.min(CAR.top, c.v));
+    c.v = Math.max(-CAR.reverse, Math.min(CAR.top * c.boost, c.v));
     const v = c.v, bend = Math.min(1 / CAR.tightest, grip * 1.12 / Math.max(1, v * v));
     let turn = c.steer * bend * v;
     // helper: a gentle hand on the wheel, only when you are not fighting it

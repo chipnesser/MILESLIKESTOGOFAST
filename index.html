@@ -8,7 +8,7 @@
 
 <main id="title">
   <h1><span>Miles</span><span>likes to</span><span>go fast</span></h1>
-  <div id="kinds" class="row" role="group" aria-label="Game"><button id="kpole" type="button">Take pole</button><button id="krace" type="button">Race</button></div>
+  <div id="kinds" class="row" role="group" aria-label="Game"><button id="kpole" type="button">Take pole</button><button id="krace" type="button">Race</button><button id="kfriends" type="button" hidden>Friends</button></div>
   <p class="where" id="how"></p>
   <div id="tracks" class="row" role="group" aria-label="Track"></div>
   <div class="row"><button id="go" class="main" type="button">Drive</button><div id="paints" role="group" aria-label="Car colour"></div></div>
@@ -32,6 +32,10 @@
 
 <section id="pause" class="panel" hidden><div><h2>Pit stop</h2><p id="lvl"></p><div class="row"><button id="resume" type="button">Keep driving</button><button id="backon" type="button">Put me back on track</button><button id="restart" type="button">Start over</button><button id="guide" type="button"></button><button id="band" type="button">Music off</button><button id="mute" type="button">Car sounds off</button><button id="flip" type="button" hidden>Reverse tilt</button><button id="quit" type="button">Main menu</button></div></div></section>
 <section id="done" class="panel" hidden><div><div class="l"><h2 id="dh"></h2><p id="dp"></p><p id="dl"></p><div class="row"><button id="again" class="main" type="button">Go again</button><button id="home" type="button">Main menu</button></div></div><ol id="db"></ol></div></section>
+<section id="lobby" class="panel" hidden><div><h2>Race friends</h2>
+  <div id="lin"><label for="lname">Your name</label><input id="lname" maxlength="12" autocomplete="off" placeholder="First name or nickname"><button id="lmake" type="button">Start a new race</button><label for="lcode">Got a code?</label><div class="join"><input id="lcode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TURBO123"><button id="ljoin" type="button">Join</button></div></div>
+  <div id="lroom" hidden><div class="code"><span>Race code</span><b id="lcodeshow"></b><button id="lcopy" type="button">Copy link</button></div><ul id="lplayers"></ul><div id="lpaints" role="group" aria-label="Your car colour"></div><button id="lstart" class="main" type="button">Start the race</button><p id="lwait"></p><div id="ltracks"></div><button id="lboost" type="button"></button></div>
+  <p id="lmsg" role="status"></p><button id="lback" type="button">Main menu</button></div></section>
 <div id="confetti" hidden></div>
 
 <script src="vendor/three.min.js"></script>
@@ -52,5 +56,6 @@
 <script src="js/world.js"></script>
 <script src="js/bay.js"></script>
 <script src="js/rivals.js"></script>
+<script src="js/net.js"></script>
 <script src="js/game.js"></script>
 </body></html>

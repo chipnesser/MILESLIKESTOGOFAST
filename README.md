@@ -25,12 +25,15 @@ Tilt on an iPad needs the game to be on an https web address (GitHub Pages works
 - `js/world.js` scenery on land, `js/city.js` streets and buildings, `js/bay.js` scenery on water
 - `js/input.js`, `js/sound.js` controls and car sounds
 - `js/music.js` plays the soundtrack; the notes are in `tools/song.js`
+- `js/net.js` racing friends; the server address is at the top
+- `server/` the small Cloudflare Worker that passes messages between players
 - `js/game.js` menus, laps, timing, cameras
 
 ## Plan
 
 - [x] Pole position at Road America with one car
 - [x] Race mode against seven computer drivers
+- [x] Race friends: up to four people on their own devices, with a code
 - [ ] Spy mode with armored cars
 - [ ] Zombie survival mode
 - [x] Laguna Seca and the Nürburgring
