@@ -59,5 +59,27 @@
     }
     G.userData = { W, dial, paint }; return G;
   }
-  window.CarModel = { exterior, cockpit, skin, lam, mesh, box };
+  // --- jet ski
+  function skiBody(color, ghost) {
+    const G = new THREE.Group(), paint = ghost ? new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .42, depthWrite: false }) : lam(color, { side: THREE.DoubleSide }), white = ghost ? paint : lam(0xffffff, { side: THREE.DoubleSide }), dark = ghost ? paint : lam(0x1a1d24), pink = ghost ? paint : lam(0xff3f9b);
+    const hull = [[-1.75, .1, .35, .62], [-1.3, .42, .02, .66], [-.4, .6, -.12, .6], [.9, .62, -.12, .52], [1.5, .52, -.02, .46]].map(([z, w, f, t]) => [[-w * .5, f, z], [-w, (f + t) / 2 + .08, z], [-w * .88, t, z], [w * .88, t, z], [w, (f + t) / 2 + .08, z], [w * .5, f, z]]); mesh(skin(hull), white, 0, 0, 0, G);
+    const top = [[-1.62, .08, .6, .66], [-1.0, .34, .6, .95], [-.55, .3, .6, 1.02], [-.35, .22, .58, .86], [1.1, .24, .5, .78], [1.4, .2, .46, .6]].map(([z, w, f, t]) => [[-w * 1.3, f, z], [-w, t, z], [w, t, z], [w * 1.3, f, z]]); mesh(skin(top), paint, 0, 0, 0, G);
+    mesh(box(.4, .1, 1.25), dark, 0, .84, .4, G); const bar = new THREE.Group(); bar.position.set(0, 1.12, -.45); G.add(bar); mesh(box(.86, .05, .05), dark, 0, 0, 0, bar);
+    // the rider
+    const suit = ghost ? paint : lam(0x2a56c6), skinM = ghost ? paint : lam(0xf0b48a); const body = new THREE.Group(); body.position.set(0, .95, .3); G.add(body); mesh(box(.46, .62, .28), pink, 0, .36, -.08, body).rotation.x = -.25; const head = mesh(new THREE.IcosahedronGeometry(.19, 1), ghost ? paint : lam(0xffd21f), 0, .86, -.16, body); head.scale.y = 1.1;
+    for (const s of [-1, 1]) { const arm = mesh(box(.11, .11, .72), skinM, s * .32, .36, -.42, body); arm.rotation.x = .35; const leg = mesh(box(.17, .17, .66), suit, s * .34, -.1, -.12, body); leg.rotation.x = -.5; mesh(box(.16, .5, .17), suit, s * .4, -.36, -.4, body); }
+    G.userData = { paint, roll(d, steer) { bar.rotation.y = -steer * .4; body.rotation.z = -steer * .22; } }; return G;
+  }
+  function skiSeat(color) {
+    const G = new THREE.Group(), paint = lam(color, { side: THREE.DoubleSide }), white = lam(0xffffff, { side: THREE.DoubleSide }), dark = lam(0x20242a), pink = lam(0xff3f9b), hand = lam(0xf0b48a);
+    mesh(skin([[-.5, .5, -.62, -.44], [-1.1, .5, -.62, -.42], [-1.7, .34, -.62, -.44], [-2.2, .06, -.6, -.5]].map(([z, w, f, t]) => [[-w * 1.25, f - .1, z], [-w, t - .06, z], [-w * .5, t, z], [w * .5, t, z], [w, t - .06, z], [w * 1.25, f - .1, z]])), paint, 0, 0, 0, G);
+    mesh(box(.1, .012, 1.0), white, 0, -.415, -1.35, G);
+    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 160; const tex = new THREE.CanvasTexture(cv); mesh(box(.42, .19, .06), dark, 0, -.31, -.76, G); mesh(new THREE.PlaneGeometry(.39, .163), new THREE.MeshBasicMaterial({ map: tex }), 0, -.31, -.725, G);
+    const bar = new THREE.Group(); bar.position.set(0, -.44, -.62); G.add(bar); mesh(box(.3, .07, .08), dark, 0, 0, 0, bar);
+    for (const s of [-1, 1]) { const arm = mesh(box(.3, .035, .035), dark, s * .27, .02, .02, bar); arm.rotation.set(0, -s * .25, s * .12); mesh(box(.13, .05, .05), pink, s * .46, .045, .07, bar).rotation.y = -s * .25; const h = mesh(box(.1, .075, .085), hand, s * .43, .05, .065, bar); h.rotation.y = -s * .25; }
+    const g = cv.getContext('2d');
+    function dial(mph, r) { g.fillStyle = '#12061f'; g.fillRect(0, 0, 384, 160); for (let i = 0; i < 24; i++) { g.fillStyle = i / 24 < r ? `hsl(${330 - i * 6} 100% 62%)` : '#33204a'; g.fillRect(12 + i * 15, 12, 11, 22); } g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '900 96px "Barlow Condensed",Arial Narrow,sans-serif'; g.fillText(mph, 180, 128); g.font = '700 26px "Barlow Condensed",Arial Narrow,sans-serif'; g.fillStyle = '#ff9bd0'; g.fillText('mph', 288, 126); tex.needsUpdate = true; }
+    G.userData = { W: bar, bars: true, dial, paint }; return G;
+  }
+  window.CarModel = { skiBody, skiSeat, exterior, cockpit, skin, lam, mesh, box };
 })();

@@ -1,18 +1,22 @@
 // How the car drives. Change the numbers in CAR to change how it feels.
 (function () {
   const CAR = { top: 69, push: 11, brake: 23, grip: 20.5, windOn: 3.4, windOff: 6, reverse: 7, tightest: 9 }; // metres and seconds
+  // a jet ski: slower, driftier, floaty, and it has no real brakes
+  const SKI = { top: 42, push: 9, brake: 11, grip: 15, windOn: 3, windOff: 4.5, reverse: 4, tightest: 8, drift: 3.2, wide: 5, water: true };
+  const RIDES = { car: CAR, jetski: SKI }, rideOf = T => RIDES[T.def.ride] || CAR;
   const wrap = Track.wrap;
-  const accelAt = v => Math.max(0, CAR.push * (1 - (v / CAR.top) ** 2)) + .05;
+  const accelAt = (v, R = CAR) => Math.max(0, R.push * (1 - (v / R.top) ** 2)) + .05;
   function spawn(T, s) {
     const p = T.at(s);
-    return { x: p.x, y: p.y, z: p.z, h: p.h, dir: p.h, v: 0, steer: 0, i: Math.floor(((s % T.L) + T.L) % T.L / T.ds) % T.n, s: ((s % T.L) + T.L) % T.L, d: 0, slip: 0, grass: false, hit: 0, hitCool: 0, travelled: 0 };
+    return { x: p.x, y: p.y, z: p.z, h: p.h, dir: p.h, v: 0, steer: 0, i: Math.floor(((s % T.L) + T.L) % T.L / T.ds) % T.n, s: ((s % T.L) + T.L) % T.L, d: 0, slip: 0, grass: false, hit: 0, hitCool: 0, travelled: 0, up: 0, vy: 0, jumped: 0, landed: 0 };
   }
   // input: {steer -1..1, gas 0..1, brake 0..1}; help: 0..1 from the adaptive coach
   function step(c, T, input, help, pace, dt) {
+    const CAR = rideOf(T), wet = CAR.water, air = c.up > .05;
     // the wheel winds on slowly and springs back quickly, and slower still at speed, so a tap is a nudge
     const winding = input.steer * c.steer >= 0 && Math.abs(input.steer) > Math.abs(c.steer), rate = winding ? CAR.windOn / (1 + Math.max(0, c.v - 15) * .022) : CAR.windOff;
     c.steer += Math.max(-dt * rate, Math.min(dt * rate, input.steer - c.steer));
-    const grass = Math.abs(c.d) > T.hw + 1.2; c.grass = grass;
+    const grass = Math.abs(c.d) > T.hw + (CAR.wide || 1.2); c.grass = grass;
     const grip = CAR.grip * (1 + help * .4) * (grass ? .5 : 1);
     const here = T.at(c.s);
     let gas = input.gas, brake = input.brake;
@@ -23,12 +27,12 @@
       if (c.v > pace.v[vi] * (1.32 - help * .3) && ahead) { gas = 0; brake = Math.max(brake, .35 + help * .4); c.helping = true; }
     }
     let a = 0;
-    if (gas) a += accelAt(c.v) * gas * (grass ? .4 : 1);
+    if (gas) a += accelAt(c.v, CAR) * gas * (grass ? .4 : 1) * (air ? .2 : 1);
     if (brake) a -= c.v > .5 ? CAR.brake * brake * (grass ? .6 : 1) : (gas ? 0 : 5);
     if (!gas && !brake) a -= Math.sign(c.v) * 2.2;
     a -= c.v * Math.abs(c.v) * .0004 + here.slope * 6;
     a -= Math.abs(c.steer) * Math.min(1, c.v / 30) * 2.5;
-    if (grass && c.v > 13) a -= (c.v - 13) * 1.5;
+    if (grass && c.v > 13) a -= (c.v - 13) * (wet ? .7 : 1.5);
     const was = c.v; c.v += a * dt;
     if (!gas && !brake && was * c.v <= 0) c.v = 0;
     c.v = Math.max(-CAR.reverse, Math.min(CAR.top, c.v));
@@ -43,12 +47,17 @@
       const lim = grip / Math.max(6, v); t = Math.max(-lim, Math.min(lim, t));
       turn += t * w; const cap = grip * 1.2 / Math.max(6, v); turn = Math.max(-Math.max(cap, Math.abs(c.steer * bend * v)), Math.min(Math.max(cap, Math.abs(c.steer * bend * v)), turn));
     }
+    if (air) turn *= .25;
     c.h += turn * dt; c.turn = turn;
-    c.dir += wrap(c.h - c.dir) * Math.min(1, dt * (grass ? 3.5 : 9));
+    c.dir += wrap(c.h - c.dir) * Math.min(1, dt * (air ? .5 : CAR.drift || (grass ? 3.5 : 9)));
     c.slip = wrap(c.h - c.dir);
     c.x += Math.sin(c.dir) * v * dt; c.z -= Math.cos(c.dir) * v * dt;
     const oldS = c.s, q = T.locate(c.x, c.z, c.i); c.i = q.i; c.s = q.s; c.d = q.d;
     let ds = c.s - oldS; if (ds > T.L / 2) ds -= T.L; if (ds < -T.L / 2) ds += T.L; c.travelled += ds;
+    // ramps
+    c.jumped = c.landed = 0;
+    for (const m of T.jumps) { if (!air && oldS < m && c.s >= m && c.s - oldS < 50 && Math.abs(c.d) < 4.2 && v > 9) { c.vy = 3 + v * .13; c.up = .06; c.jumped = 1; } }
+    if (c.up > 0) { c.up += c.vy * dt; c.vy -= 11 * dt; if (c.up <= 0) { c.up = 0; c.vy = 0; c.landed = 1; } }
     // walls: bounce off and keep going
     c.hit = 0; c.hitCool = Math.max(0, c.hitCool - dt);
     const lim = T.wall - 1.1;
@@ -65,5 +74,5 @@
     }
     c.y = T.at(c.s).y;
   }
-  window.Physics = { CAR, spawn, step, accelAt, pace: T => T.pace(18, CAR.brake * .72, accelAt, CAR.top - 1) };
+  window.Physics = { CAR, SKI, rideOf, spawn, step, accelAt, pace: T => { const R = rideOf(T); return T.pace(R.grip * .88, R.brake * .72, v => accelAt(v, R), R.top - 1); } };
 })();

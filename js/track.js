@@ -1,7 +1,20 @@
 // Turns track data into points the game can drive on. No graphics in here.
 (function () {
   const RAD = Math.PI / 180, STEP = 3;
+  // corner points -> straights and corners
+  function fromPoints(def) {
+    const P = def.points, n = P.length, C = P.map((p, i) => {
+      const a = P[(i + n - 1) % n], b = P[(i + 1) % n], h1 = Math.atan2(p[0] - a[0], p[1] - a[1]), t = wrap(Math.atan2(b[0] - p[0], b[1] - p[1]) - h1);
+      return { h1, t, cut: p[2] * Math.tan(Math.abs(t) / 2), into: Math.hypot(p[0] - a[0], p[1] - a[1]) };
+    });
+    const leg = i => C[i].into - C[i].cut - C[(i + n - 1) % n].cut, road = [], first = leg(0);
+    road.push(['S', first * (1 - def.startAt)]);
+    P.forEach((p, i) => { road.push([C[i].t > 0 ? 'R' : 'L', p[2], Math.abs(C[i].t) / RAD, p[3]]); const len = i === n - 1 ? first * def.startAt : leg(i + 1); if (len < 5) console.warn('Corner too wide near point', i, p[3], len); road.push(['S', Math.max(1, len), p[4]]); });
+    def.road = road; def.heading = C[0].h1 / RAD;
+    def.origin = [P[n - 1], P[0]]; const u = (C[n - 1].cut + first * def.startAt) / C[0].into; def.origin = [P[n - 1][0] + (P[0][0] - P[n - 1][0]) * u, P[n - 1][1] + (P[0][1] - P[n - 1][1]) * u];
+  }
   function build(def) {
+    if (def.points && !def.road) fromPoints(def);
     // 1. curvature every few metres along the lap
     const segs = []; let s = 0;
     for (const p of def.road) {
@@ -29,7 +42,8 @@
       const b = (a + 1) % c, span = (P[b][0] - P[a][0] + 1) % 1, t = (f - P[a][0]) / span, u = (1 - Math.cos(t * Math.PI)) / 2;
       y[i] = P[a][1] + (P[b][1] - P[a][1]) * u;
     }
-    const T = { def, n, L, ds, x, y, z, h, k, segs, gap: Math.hypot(X, Z), hw: def.halfWidth, wall: def.wall };
+    const jumps = def.ramps ? segs.filter(q => q.kind === 'S' && q.a > 0 && q.b < L - 1).sort((a, b) => (b.b - b.a) - (a.b - a.a)).slice(0, def.ramps).map(q => (q.a + q.b) / 2) : [];
+    const T = { jumps, def, n, L, ds, x, y, z, h, k, segs, gap: Math.hypot(X, Z), hw: def.halfWidth, wall: def.wall };
     T.at = function (m) { // position at distance m
       const f = ((m % L) + L) % L / ds, i = Math.floor(f) % n, q = (i + 1) % n, t = f - Math.floor(f);
       return { x: x[i] + (x[q] - x[i]) * t, y: y[i] + (y[q] - y[i]) * t, z: z[i] + (z[q] - z[i]) * t, h: h[i] + wrap(h[q] - h[i]) * t, k: k[i], slope: (y[q] - y[i]) / ds };
