@@ -13,6 +13,7 @@
   <div id="tracks" class="row" role="group" aria-label="Track"></div>
   <div class="row"><button id="go" class="main" type="button">Drive</button><div id="paints" role="group" aria-label="Car colour"></div></div>
   <div class="row"><button id="tilt" type="button" aria-pressed="false">Steer by tilting</button><button id="full" class="fs" type="button" hidden>Full screen</button></div>
+  <div class="tunes" role="group" aria-label="Music"></div>
   <p id="tiltmsg" class="small" role="status" hidden></p>
   <p id="keys" class="small">Arrow keys: up is gas, down is brake, left and right steer. C changes the view, M stops the music.</p>
   <p id="rec" class="small"></p>
@@ -30,7 +31,7 @@
 </section>
 <div id="pads" hidden><button id="pleft" type="button" aria-label="Steer left">‹</button><button id="pright" type="button" aria-label="Steer right">›</button><button id="pbrake" type="button">Brake</button><button id="pgas" type="button">Gas</button></div>
 
-<section id="pause" class="panel" hidden><div><h2>Pit stop</h2><p id="lvl"></p><div class="row"><button id="resume" type="button">Keep driving</button><button id="backon" type="button">Put me back on track</button><button id="restart" type="button">Start over</button><button id="guide" type="button"></button><button id="band" type="button">Music off</button><button id="mute" type="button">Car sounds off</button><button id="flip" type="button" hidden>Reverse tilt</button><button id="quit" type="button">Main menu</button></div></div></section>
+<section id="pause" class="panel" hidden><div><h2>Pit stop</h2><p id="lvl"></p><div class="row"><button id="resume" type="button">Keep driving</button><button id="backon" type="button">Put me back on track</button><button id="restart" type="button">Start over</button><button id="guide" type="button"></button><button id="mute" type="button">Car sounds off</button><button id="flip" type="button" hidden>Reverse tilt</button><button id="quit" type="button">Main menu</button></div><div class="tunes" role="group" aria-label="Music"></div></div></section>
 <section id="done" class="panel" hidden><div><div class="l"><h2 id="dh"></h2><p id="dp"></p><p id="dl"></p><div class="row"><button id="again" class="main" type="button">Go again</button><button id="home" type="button">Main menu</button></div></div><ol id="db"></ol></div></section>
 <section id="lobby" class="panel" hidden><div><h2>Race friends</h2>
   <div id="lin"><label for="lname">Your name</label><input id="lname" maxlength="12" autocomplete="off" placeholder="First name or nickname"><button id="lmake" type="button">Start a new race</button><label for="lcode">Got a code?</label><div class="join"><input id="lcode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TURBO123"><button id="ljoin" type="button">Join</button></div></div>
