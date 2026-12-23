@@ -1,7 +1,7 @@
 // Plays the soundtrack on a loop. The notes live in tools/ and the finished recordings in audio/.
 (function () {
   const SONGS = [ // to add one: put the file in audio/ and its exact loop length in seconds here
-    { id: 'kettle-bottoms', name: 'Alt rock', loop: 51.2 }, { id: 'boat-drinks', name: 'Reggae', loop: 24 * 4 * 60 / 152 }, { id: 'neon-rain', name: 'Neon synth', loop: 32 * 4 * 60 / 118 }
+    { id: 'kettle-bottoms', name: 'Rock', loop: 51.2 }, { id: 'boat-drinks', name: 'Reggae', loop: 24 * 4 * 60 / 152 }, { id: 'neon-rain', name: 'Synth', loop: 32 * 4 * 60 / 118 }
   ];
   let ac, out, level = () => 0, src, gain, tag, want = null, playing = null; const ready = {};
   const stop = () => { if (gain) { const g = gain, s = src; g.gain.setTargetAtTime(0, ac.currentTime, .12); setTimeout(() => { try { s.stop(); } catch (e) {} g.disconnect(); }, 700); } if (tag) tag.pause(); src = gain = tag = null; };

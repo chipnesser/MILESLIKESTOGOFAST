@@ -26,17 +26,51 @@
   const mph = v => Math.round(Math.abs(v) * 2.237);
 
   // --- race mode
-  let kind = store('kind') === 'race' ? 'race' : 'pole', field = [], gridX = 140, raceT = 0, factor = 1, lastHit = 0; const packs = {};
+  let kind = ['race', 'spy'].includes(store('kind')) ? store('kind') : 'pole', S = null, field = [], gridX = 140, raceT = 0, factor = 1, lastHit = 0; const packs = {};
   let net = null; // set while racing friends: { at, boost, grid, sent, sentN, final }
-  const race = () => kind === 'race' || !!net, myName = () => (store('name') || 'MILES').toUpperCase(), myProg = () => me.travelled - gridX, orderNow = () => 1 + field.filter(a => a.done != null || a.prog > myProg()).length;
+  const spy = () => kind === 'spy' && !net, race = () => kind !== 'pole' || !!net, myName = () => (store('name') || 'MILES').toUpperCase(), myProg = () => me.travelled - gridX, orderNow = () => 1 + field.filter(a => a.done != null || a.prog > myProg()).length;
   function rivalCars() { const r = T.def.ride || 'car'; if (!packs[r]) packs[r] = Rivals.COLORS.map(c => { const m = r === 'jetski' ? CarModel.skiBody(c) : CarModel.exterior(c); m.userData.keep = true; m.userData.last = 0; return m; }); return packs[r]; }
-  function clearField() { for (const a of field) if (a.model.parent) a.model.parent.remove(a.model); field = []; $('dots').replaceChildren(); }
+  function clearField() { if (S) spyEnd(); for (const a of field) if (a.model.parent) a.model.parent.remove(a.model); field = []; $('dots').replaceChildren(); }
   function setField() {
     clearField(); const start = Math.min(8, parseInt(store('grid-' + NAMES[chosen]) || '6', 10)) - 1, g = Rivals.slot(start); gridX = g.back; me = Physics.spawn(T, -g.back); me.x += Math.cos(me.h) * g.d; me.z += Math.sin(me.h) * g.d; me.d = g.d; factor = Coach.poleFactor();
     field = Rivals.create(T, start, rivalCars()); field.forEach((a, i) => { scene.add(a.model); addDot(a, Rivals.COLORS[i]); }); drawField(0); return start + 1;
   }
   function addDot(a, color) { const u = $('dme').getAttribute('r') * (a.human ? .95 : .72), c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('r', u); c.setAttribute('fill', '#' + color.toString(16).padStart(6, '0')); c.setAttribute('stroke', a.human ? '#fff' : '#14171b'); c.setAttribute('stroke-width', u * .3); $('dots').append(c); a.dot = c; }
   function nameTag(text) { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'); g.font = 'italic 900 84px "Barlow Condensed","Arial Narrow",Arial,sans-serif'; const w = Math.min(490, g.measureText(text).width + 50); g.fillStyle = '#ffffff'; g.fillRect(256 - w / 2, 12, w, 104); g.fillStyle = '#14171b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 68, 460); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false, fog: false })); s.scale.set(3.6, .9, 1); s.position.y = 2.5; return s; }
+  // --- spy mode: drawing and feedback (the rules are in spy.js)
+  const MAXB = 40, boltM = new THREE.InstancedMesh(new THREE.BoxGeometry(.16, .16, 2.6), new THREE.MeshBasicMaterial({ color: 0xffffff }), MAXB), crateM = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), new THREE.MeshBasicMaterial({ color: 0x25e0ff, transparent: true, opacity: .55 }), 80), coreM = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.6, 0), new THREE.MeshLambertMaterial({ color: 0xffd21f, emissive: 0x664400 }), 80), oilM = new THREE.InstancedMesh(new THREE.CircleGeometry(2.4, 14), new THREE.MeshBasicMaterial({ color: 0x0b0d12, transparent: true, opacity: .85, depthWrite: false }), 12), SP = 70, sparkM = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.28, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), SP), sparksL = Array.from({ length: SP }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3() })), spyThings = new THREE.Group(), bubble = new THREE.Mesh(new THREE.IcosahedronGeometry(2.7, 1), new THREE.MeshBasicMaterial({ color: 0x35f0ff, transparent: true, opacity: .22, depthWrite: false, wireframe: true })), lock = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.75, 4), new THREE.MeshBasicMaterial({ color: 0xff3b2f, side: THREE.DoubleSide, depthTest: false, transparent: true })); let nextSpark = 0, kits = new Map();
+  spyThings.userData.keep = true; for (const m of [boltM, crateM, coreM, oilM, sparkM]) { m.frustumCulled = false; spyThings.add(m); } spyThings.add(bubble, lock); const BC = { mine: new THREE.Color(0x35f0ff), rocket: new THREE.Color(0xffd21f), foe: new THREE.Color(0xff3b2f) }; for (let i = 0; i < MAXB; i++) boltM.setColorAt(i, BC.mine); for (let i = 0; i < SP; i++) sparkM.setColorAt(i, BC.rocket);
+  const point3 = (prog, d, up) => { const p = T.at(prog), x = p.x + Math.cos(p.h) * d, z = p.z + Math.sin(p.h) * d; return { x, y: p.y + up + waterAt(x, z), z, h: p.h, slope: p.slope }; };
+  function burst(prog, d, n, color) { const q = point3(prog, d, .8); while (n--) { const i = nextSpark = (nextSpark + 1) % SP, k = sparksL[i]; k.life = .5 + Math.random() * .5; k.p.set(q.x, q.y, q.z); k.v.set((Math.random() - .5) * 13, 3 + Math.random() * 8, (Math.random() - .5) * 13).add(new THREE.Vector3(Math.sin(q.h), 0, -Math.cos(q.h)).multiplyScalar(me.v * .7)); sparkM.setColorAt(i, color); } if (sparkM.instanceColor) sparkM.instanceColor.needsUpdate = true; }
+  function kitUp(on) { if (T.def.ride === 'jetski') on = false; const put = (G, inside) => { if (!kits.has(G)) { if (!on) return; kits.set(G, CarModel.armor(G, inside)); } kits.get(G).visible = on; }; put(RIGS.car.car); put(RIGS.car.pit, true); for (const m of packs.car || []) put(m); }
+  function spyStart() { S = Spy.create(T, field, Coach.level); kitUp(true); scene.add(spyThings); $('spy').hidden = false; $('pads').classList.add('spy'); usedKey = 1; }
+  function spyEnd() { S = null; if (spyThings.parent) spyThings.parent.remove(spyThings); $('spy').hidden = true; $('pads').classList.remove('spy'); if (T) kitUp(false); }
+  let usedKey = 0, flash = 0;
+  function spyTick(dt, inp) {
+    const press = inp.use && !usedKey; usedKey = inp.use; for (const [t, a, mine] of Spy.step(S, T, field, me, myProg(), dt, inp.fire, press)) {
+      if (t === 'shot') Sound.zap(true); else if (t === 'incoming') Sound.zap(false); else if (t === 'use') Sound.power(); else if (t === 'crate') { Sound.power(); toast(Spy.GADGETS[a] + '!', coarse ? 'Tap the yellow button' : 'Press Shift to use it', 1300); }
+      else if (t === 'hit') burst(a.prog, a.d, 7, BC.rocket); else if (t === 'wreck') { burst(a.prog, a.d, 24, BC.foe); Sound.thump(mine ? .9 : .3); if (mine) toast('Got ' + a.name + '!', '', 1400, 'gold'); }
+      else if (t === 'blocked') { Sound.zap(true); burst(myProg() + 2, me.d, 6, BC.mine); } else if (t === 'ouch') { shake = .5; flash = 1; Sound.thump(.5); } else if (t === 'down') { shake = 1; flash = 1; Sound.thump(1); toast('Systems down!', 'Rebooting…', 1600); }
+    }
+  }
+  const SM = new THREE.Matrix4(), SQ = new THREE.Quaternion(), SE = new THREE.Euler(0, 0, 0, 'YXZ'), SV = new THREE.Vector3(), SS = new THREE.Vector3();
+  function drawSpy(dt) {
+    const put = (m, i, q, sx, sy, sz, rx = 0, ry = 0) => { SE.set(rx, -q.h + ry, 0); SM.compose(SV.set(q.x, q.y, q.z), SQ.setFromEuler(SE), SS.set(sx, sy, sz)); m.setMatrixAt(i, SM); };
+    S.bolts.slice(0, MAXB).forEach((b, i) => { put(boltM, i, point3(b.p, b.d + (b.side || 0) * .4, .85), b.rocket ? 2.6 : 1, b.rocket ? 2.6 : 1, 1, 0); boltM.setColorAt(i, b.rocket ? BC.rocket : b.mine ? BC.mine : BC.foe); }); boltM.count = Math.min(MAXB, S.bolts.length); boltM.instanceMatrix.needsUpdate = true; boltM.instanceColor.needsUpdate = true;
+    S.crates.slice(0, 80).forEach((c, i) => { const k = c.off ? 0 : 1, q = point3(c.s, c.d, 1.3 + Math.sin(clock * 2 + i) * .15); put(crateM, i, q, k, k, k, 0, clock); put(coreM, i, q, k, k, k, 0, -clock * 1.6); }); for (const m of [crateM, coreM]) { m.count = Math.min(80, S.crates.length); m.instanceMatrix.needsUpdate = true; }
+    S.oils.slice(0, 12).forEach((o, i) => put(oilM, i, point3(o.p, o.d, .1), 1, 1, 1, -Math.PI / 2)); oilM.count = Math.min(12, S.oils.length); oilM.instanceMatrix.needsUpdate = true;
+    sparksL.forEach((k, i) => { if (k.life > 0) { k.life -= dt; k.v.y -= 16 * dt; k.p.addScaledVector(k.v, dt); } const z = Math.max(0, k.life) * 1.7; SM.makeScale(z, z, z); SM.setPosition(k.p); sparkM.setMatrixAt(i, SM); }); sparkM.instanceMatrix.needsUpdate = true;
+    for (const a of field) if (a.stun) a.model.rotation.y += (2.1 - a.stun) * 7;
+    bubble.visible = S.shield > 0 && view === 'chase'; if (bubble.visible) { bubble.position.set(me.x, me.y + .7, me.z); bubble.rotation.y = clock; }
+    lock.visible = !!S.target; if (S.target) { const q = point3(S.target.prog, S.target.d, .8); lock.position.set(q.x, q.y, q.z); lock.quaternion.copy(cam.quaternion); lock.rotateZ(clock * 1.5); }
+    flash = Math.max(0, flash - dt * 2.5); $('hurt').style.opacity = Math.max(flash * .8, S.stun ? .5 : 0); $('hurt').className = S.shield > 0 ? 'safe' : ''; if (S.shield > 0) $('hurt').style.opacity = S.shield < 1.5 ? .25 + Math.sin(clock * 16) * .2 : .55;
+    $('armorb').style.width = Math.max(0, S.armor / S.max * 100) + '%'; $('energyb').style.width = S.energy * 100 + '%'; const g = S.gadget ? Spy.GADGETS[S.gadget] : 'Find a crate'; if ($('gadget').textContent !== g) { $('gadget').textContent = g; $('gadget').className = S.gadget ? 'on' : ''; $('puse').textContent = S.gadget ? g : 'Gadget'; $('puse').classList.toggle('on', !!S.gadget); }
+  }
+  // --- the garage
+  function drawGarage() {
+    const G = Spy.Garage; $('intel').textContent = G.intel; $('parts').replaceChildren(...G.PARTS.map(p => { const li = document.createElement('li'), a = document.createElement('div'), n = document.createElement('b'), w = document.createElement('small'), pips = document.createElement('span'), b = document.createElement('button'), lv = G.level(p.id), c = G.price(p.id); n.textContent = p.name; w.textContent = p.does; a.append(n, w); pips.className = 'pips'; pips.setAttribute('aria-label', 'Level ' + lv + ' of 3'); for (let i = 0; i < 3; i++) { const e = document.createElement('i'); if (i < lv) e.className = 'on'; pips.append(e); } b.type = 'button'; b.id = 'buy-' + p.id; b.textContent = c == null ? 'Maxed out' : c + ' intel'; b.disabled = c == null || G.intel < c; b.onclick = () => { if (G.buy(p.id)) { Sound.start(); Sound.power(); drawGarage(); } }; li.append(a, pips, b); return li; }));
+  }
+  const openGarage = from => { drawGarage(); $('garage').hidden = false; $('gback').onclick = () => { $('garage').hidden = true; }; $('gback').focus(); };
   // --- racing friends: the same grid on every screen; the host's device drives the computer cars
   function setNetField(go) {
     clearField(); const ids = go.grid, bots = 8 - ids.length, r = T.def.ride || 'car', key = 'friends-' + r; let mine = bots; if (!packs[key]) packs[key] = [0, 1, 2].map(() => { const m = r === 'jetski' ? CarModel.skiBody(0xffffff) : CarModel.exterior(0xffffff); m.userData.keep = true; return m; });
@@ -64,7 +98,8 @@
   function drawField(dt) { for (const a of field) { const p = T.at(a.prog), x = p.x + Math.cos(p.h) * a.d, z = p.z + Math.sin(p.h) * a.d; a.model.visible = Math.abs(Track.wrap((a.prog - myProg()) / T.L * 6.283)) / 6.283 * T.L < 650; pose(a.model, x, p.y, z, p.h + (a.yaw || 0), a.prog, a.up || 0); a.model.userData.roll(a.v * dt, (a.yaw || 0) * 3 + p.k * 8); a.dot.setAttribute('cx', x); a.dot.setAttribute('cy', z); } }
   function finishRace() {
     const place = orderNow(), rows = field.map(a => ({ n: a.name, t: a.done != null ? a.done : raceT + (LAPS * T.L - a.prog) / Math.max(18, T.L / (P.lap * factor)) })); rows.push({ n: myName(), t: raceT, me: true }); rows.sort((a, b) => a.t - b.t); const win = place === 1;
-    Coach.result(place, field.length + 1); $('dh').textContent = win ? 'You win!' : place <= 3 ? 'P' + place + '. Podium!' : 'You finished P' + place; $('done').classList.toggle('won', win); $('dp').textContent = win ? 'First across the line at ' + T.def.name + '.' : rows[0].n + ' won by ' + (raceT - rows[0].t).toFixed(1) + ' seconds.'; $('dl').textContent = best ? 'Your fastest lap: ' + fmt(best) : '';
+    let extra = ''; if (S) { const n = Spy.pay(place, S); Spy.Garage.earn(n); extra = `You knocked out ${S.wrecks} and earned ${n} intel. You have ${Spy.Garage.intel}.`; } $('gopen').hidden = !S;
+    Coach.result(place, field.length + 1); $('dh').textContent = win ? 'You win!' : place <= 3 ? 'P' + place + '. Podium!' : 'You finished P' + place; $('done').classList.toggle('won', win); $('dp').textContent = win ? 'First across the line at ' + T.def.name + '.' : rows[0].n + ' won by ' + (raceT - rows[0].t).toFixed(1) + ' seconds.'; $('dl').textContent = extra || (best ? 'Your fastest lap: ' + fmt(best) : '');
     fillBoard($('db'), rows.map((r, i) => [r.me, r.n, i ? '+' + (r.t - rows[0].t).toFixed(1) + 's' : fmt(r.t)])); Sound.tune(place <= 3); Sound.drive(me, 0, false); $('confetti').hidden = !win || calm; demo = me.s; clearField(); show('done'); $('again').focus();
   }
   // --- timing board
@@ -83,7 +118,7 @@
   // --- choosing a track
   const built = NAMES.map(n => Track.build(TRACKS[n]));
   let chosen = Math.max(0, NAMES.indexOf(store('track')));
-  const howText = () => lapWords() + (race() ? ', seven rivals.' : ' to take pole.') + (wet() ? ' Hit the ramps!' : '');
+  const howText = () => lapWords() + (spy() ? ', seven enemy agents.' : race() ? ', seven rivals.' : ' to take pole.') + (wet() ? ' Hit the ramps!' : '');
   const lapWords = () => ['', 'One big lap', 'Two laps', 'Three laps'][LAPS];
   const bestKey = () => chosen === 0 ? 'best' : 'best-' + NAMES[chosen];
   function loadTrack(i) {
@@ -107,11 +142,11 @@
   }
   const dot = (id, x, z) => { $(id).setAttribute('cx', x); $(id).setAttribute('cy', z); };
 
-  function show(m) { mode = m; $('title').hidden = m !== 'title'; $('hud').hidden = !(m === 'count' || m === 'drive' || m === 'pause'); $('pause').hidden = m !== 'pause'; $('done').hidden = m !== 'done'; $('lobby').hidden = m !== 'lobby'; $('restart').hidden = !!net; $('pads').hidden = !coarse || !(m === 'count' || m === 'drive'); $('pads').classList.toggle('tilt', Input.tilt.on); document.body.dataset.mode = m; Sound.band(m === 'drive' || m === 'count' ? .5 : m === 'pause' ? .14 : .3); }
+  function show(m) { mode = m; $('title').hidden = m !== 'title'; $('hud').hidden = !(m === 'count' || m === 'drive' || m === 'pause'); $('pause').hidden = m !== 'pause'; $('done').hidden = m !== 'done'; $('lobby').hidden = m !== 'lobby'; $('restart').hidden = !!net; $('pads').hidden = !coarse || !(m === 'count' || m === 'drive'); $('pads').classList.toggle('tilt', Input.tilt.on); document.body.dataset.mode = m; Sound.band(m === 'drive' || m === 'count' ? .5 : m === 'pause' ? .14 : .3); strip(); }
   function setTimes() { const p = P.lap * Coach.poleFactor(); if (!pole || p < pole) { pole = p; times = GAPS.map(g => p * g); } }
   function start() {
-    Sound.start(); pole = 0; setTimes(); best = null; lap = 0; lapT = 0; laps = []; crashes = offs = 0; me = Physics.spawn(T, -140); gridX = 140; raceT = 0; let from = 0; if (race()) { from = setField(); lap = 1; } else clearField(); count = 4.2; shown = ''; $('corner').classList.remove('on'); ghost.visible = false; world.lamps(0); show('count'); hud(true);
-    $('polek').textContent = race() ? 'Car ahead' : 'Pole'; if (race()) toast('You start P' + from, lapWords() + '. Go get them!', 3200); else toast(lapWords() + ' to take pole', 'Beat ' + RIVALS[0] + ': ' + fmt(pole), 3200);
+    Sound.start(); pole = 0; setTimes(); best = null; lap = 0; lapT = 0; laps = []; crashes = offs = 0; me = Physics.spawn(T, -140); gridX = 140; raceT = 0; let from = 0; if (race()) { from = setField(); lap = 1; if (spy()) spyStart(); } else clearField(); $('gopen').hidden = true; count = 4.2; shown = ''; $('corner').classList.remove('on'); ghost.visible = false; world.lamps(0); show('count'); hud(true);
+    $('polek').textContent = race() ? 'Car ahead' : 'Pole'; if (race()) toast('You start P' + from, lapWords() + (spy() ? '. Grab the crates!' : '. Go get them!'), 3200); else toast(lapWords() + ' to take pole', 'Beat ' + RIVALS[0] + ': ' + fmt(pole), 3200);
   }
   function endLap() {
     laps.push({ t: lapT, crashes }); const old = best, was = place(); if (race()) { if (best == null || lapT < best) best = lapT; Coach.lapNote(crashes); if (lap >= LAPS) { if (net) finishNet(); else finishRace(); return; } lap++; lapT = 0; crashes = offs = 0; toast(lap === LAPS ? 'Last lap!' : 'Lap ' + lap + ' of ' + LAPS, 'You are P' + orderNow(), 2200); Sound.beep(true); return; } if (best == null || lapT < best) best = lapT; Coach.lap(crashes, offs); const p = place();
@@ -131,9 +166,11 @@
 
   // --- one tick of driving
   function drive(dt) {
-    const inp = mode === 'pause' ? { steer: 0, gas: 0, brake: 0 } : Input.read(), help = Coach.help; Coach.tick(dt);
+    const inp = mode === 'pause' || (S && S.stun) ? { steer: 0, gas: 0, brake: 0 } : Input.read(), help = Coach.help; Coach.tick(dt);
     Physics.step(me, T, inp, help, P, dt); if (lap > 0) lapT += dt;
     if (race()) { raceT = net ? (Net.now() - net.at) / 1000 : raceT + dt; const bump = net ? Rivals.contact(field, T, me, myProg()) : Rivals.step(field, T, P, me, myProg(), factor, dt, raceT, LAPS * T.L); lastHit = Math.max(0, lastHit - dt); if (bump && !lastHit) { lastHit = .5; shake = Math.max(shake, bump * .6); Sound.thump(.25 + bump * .5); } }
+    if (S) { if (S.stun) me.v *= 1 - dt * 1.5; spyTick(dt, S.stun ? { fire: 0, use: 0 } : inp); }
+    if (!S && !net) me.boost = 1;
     if (me.hit) { crashes++; Coach.crash(); shake = Math.min(1, me.hit / 16); Sound.thump(Math.min(1, me.hit / 14)); }
     if (me.jumped) toast('Big air!', '', 1100); if (me.landed) { shake = .35; Sound.splash(); spray(me.x, waterAt(me.x, me.z), me.z, me.h, me.v, 0, 22); }
     if (me.grass && !wasGrass) offs++; wasGrass = me.grass;
@@ -174,10 +211,11 @@
     if (shot === 1) { cam.position.copy(spot); fov = Math.max(9, Math.min(50, 620 / spot.distanceTo(tgt))); }
     else if (shot === 2) { const a = p.h - .5; cam.position.set(x - Math.sin(a) * 26, p.y + 15, z + Math.cos(a) * 26); }
     else { const a = p.h + Math.PI - .55 + Math.sin(t * .4) * .25; cam.position.set(x - Math.sin(a) * 7.4, p.y + 1.7, z + Math.cos(a) * 7.4); }
-    cam.fov = innerWidth < innerHeight ? Math.min(75, fov * 1.4) : fov; cam.updateProjectionMatrix();
+    cam.fov = innerWidth < innerHeight ? Math.min(cam.view && cam.view.enabled ? 110 : 75, fov * (cam.view && cam.view.enabled ? 2.3 : 1.4)) : fov; cam.updateProjectionMatrix();
     cam.lookAt(tgt); if (innerWidth > 900 && mode === 'title') cam.rotateY(shot === 1 ? .012 * fov / 10 : .17);
   }
-  function resize() { const w = innerWidth, h = innerHeight; gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  function strip() { const t = $('title'), up = mode === 'title' && innerWidth <= 700 && innerWidth < innerHeight ? t.offsetTop + 16 : 0; if (up > 40) cam.setViewOffset(innerWidth, innerHeight, 0, (innerHeight - up) / 2, innerWidth, innerHeight); else if (cam.view) cam.clearViewOffset(); } // on a phone held upright, aim the demo at the strip above the menu
+  function resize() { strip(); const w = innerWidth, h = innerHeight; gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize();
   let last = performance.now(), acc = 0, slow = 0, frames = 0;
   function frame(now) {
@@ -191,7 +229,7 @@
       else { acc += dt; while (acc >= 1 / 120 && (mode === 'drive' || (mode === 'pause' && net))) { drive(1 / 120); acc -= 1 / 120; } }
       if (mode === 'done') { gl.render(scene, cam); return; }
       ghost.visible = lap > 0 && !race(); $('dgh').style.display = race() ? 'none' : ''; if (race()) drawField(dt); if (lap && !race()) { const s = P.where(lapT * P.lap / pole), g = T.at(s); pose(ghost, g.x, g.y, g.z, g.h, s); dot('dgh', g.x, g.z); const near = Math.hypot(g.x - me.x, g.z - me.z); ghost.userData.paint.opacity = Math.max(.04, Math.min(.5, (near - 4) / 22)); }
-      driverView(dt, clock); drawGuide(); hud(); Sound.drive(me, mode === 'drive' ? Input.read().gas : 0, true);
+      driverView(dt, clock); drawGuide(); if (S) { if (S.stun) cam.rotation.y += Math.sin((1.7 - S.stun) / 1.7 * Math.PI) * 1.1; drawSpy(dt); } hud(); Sound.drive(me, mode === 'drive' ? Input.read().gas : 0, true);
     }
     world.tick(cam, clock); gl.render(scene, cam);
   }
@@ -201,16 +239,16 @@
   const flipView = () => { view = view === 'chase' ? 'cockpit' : 'chase'; store('view', view); }, pause = () => { if (mode === 'drive') { Sound.drive(me, 0, false); $('lvl').textContent = 'Challenge level ' + (1 + Math.round(Coach.level * 9)) + ' of 10. It moves with your driving.' + (net ? ' The race is still going!' : ''); show('pause'); $('resume').focus(); } else if (mode === 'pause') show('drive'); };
   const mute = () => { soundOff = !soundOff; store('sfx', soundOff ? 'off' : 'on'); Sound.mute(soundOff); $('mute').textContent = soundOff ? 'Car sounds on' : 'Car sounds off'; };
   // music: "Match the track", one song, or off
-  const HOME = { jetSkiBay: 'boat-drinks', tokyo: 'neon-rain' }, TUNES = [['match', 'Match the track'], ...Music.SONGS.map(s => [s.id, s.name]), ['off', 'Off']]; let tune = store('tune') || (store('music') === 'off' ? 'off' : 'match'), lastTune = 'match'; if (!TUNES.some(t => t[0] === tune)) tune = 'match';
-  function setTune(t) { if (t !== 'off') lastTune = t; tune = t; store('tune', t); Sound.music(t !== 'off'); if (t !== 'off') Music.choose(t === 'match' ? HOME[NAMES[chosen]] || Music.SONGS[0].id : t); for (const b of document.querySelectorAll('.tunes button')) b.setAttribute('aria-pressed', b.dataset.t === t); }
+  const HOME = { jetSkiBay: 'boat-drinks', tokyo: 'neon-rain' }, TUNES = [['match', 'Match track'], ...Music.SONGS.map(s => [s.id, s.name]), ['off', 'Off']]; let tune = store('tune') || (store('music') === 'off' ? 'off' : 'match'), lastTune = 'match'; if (!TUNES.some(t => t[0] === tune)) tune = 'match';
+  function setTune(t) { if (t !== 'off') lastTune = t; tune = t; store('tune', t); Sound.music(t !== 'off'); if (t !== 'off') Music.choose(t === 'match' ? (spy() ? 'neon-rain' : HOME[NAMES[chosen]]) || Music.SONGS[0].id : t); for (const b of document.querySelectorAll('.tunes button')) b.setAttribute('aria-pressed', b.dataset.t === t); }
   for (const box of document.querySelectorAll('.tunes')) for (const [id, name] of TUNES) { const b = document.createElement('button'); b.type = 'button'; b.dataset.t = id; b.textContent = name; b.onclick = () => { Sound.start(); setTune(id); }; box.append(b); }
   const band = () => setTune(tune === 'off' ? lastTune : 'off'); if (store('sfx') === 'off') mute();
   built.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'track-' + i; b.innerHTML = '<svg aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="34" stroke-linejoin="round"/></svg><span></span>'; b.lastChild.textContent = t.def.name; drawMap(b.firstChild, t); b.onclick = () => { if (i === chosen) return; $('load').hidden = false; setTimeout(() => { loadTrack(i); $('load').hidden = true; }, 60); }; $('tracks').append(b); });
-  const setKind = k => { kind = k; store('kind', k); $('kpole').setAttribute('aria-pressed', k === 'pole'); $('krace').setAttribute('aria-pressed', k === 'race'); if (T) $('how').textContent = howText(); }; $('kpole').onclick = () => setKind('pole'); $('krace').onclick = () => setKind('race'); setKind(kind);
+  const setKind = k => { kind = k; store('kind', k); $('kpole').setAttribute('aria-pressed', k === 'pole'); $('krace').setAttribute('aria-pressed', k === 'race'); if (T) $('how').textContent = howText(); $('kspy').setAttribute('aria-pressed', k === 'spy'); $('gtitle').hidden = k !== 'spy'; if (T) setTune(tune); }; $('kspy').onclick = () => setKind('spy'); $('gopen').onclick = $('gtitle').onclick = openGarage; $('kpole').onclick = () => setKind('pole'); $('krace').onclick = () => setKind('race'); setKind(kind);
   const guideText = () => $('guide').textContent = guideOn ? 'Hide road arrows' : 'Show road arrows'; $('guide').onclick = () => { guideOn = !guideOn; store('guide', guideOn ? 'on' : 'off'); guideText(); }; guideText();
   $('go').onclick = start; $('again').onclick = () => { if (net) { endNet(); show('lobby'); drawLobby(); } else start(); }; $('restart').onclick = start; $('resume').onclick = pause; $('pbtn').onclick = pause; $('vbtn').onclick = flipView; $('mute').onclick = mute; const home = () => { if (net) endNet(); if (Net.live) Net.leave(); $('again').textContent = 'Go again'; Sound.drive(me, 0, false); demo = me.s; clearField(); show('title'); showBest(); }; $('quit').onclick = home; $('home').onclick = home; $('backon').onclick = () => { reset(); show('drive'); };
   $('flip').onclick = () => { Input.tilt.flip *= -1; $('flip').textContent = Input.tilt.flip < 0 ? 'Tilt is reversed' : 'Reverse tilt'; };
-  const tiltBtn = async () => { if (Input.tilt.on) { Input.disableTilt(); } else { $('tilt').textContent = 'Checking…'; if (!(await Input.enableTilt())) { $('tiltmsg').textContent = "Tilt isn't available here. Use the on-screen arrows, or open the game in Safari."; $('tiltmsg').hidden = false; } else $('tiltmsg').hidden = true; } $('tilt').textContent = Input.tilt.on ? 'Tilt steering is on' : 'Steer by tilting'; $('tilt').setAttribute('aria-pressed', Input.tilt.on); $('flip').hidden = !Input.tilt.on; };
+  const tiltBtn = async () => { if (Input.tilt.on) { Input.disableTilt(); } else { $('tilt').textContent = 'Checking…'; if (!(await Input.enableTilt())) { $('tiltmsg').textContent = "Tilt isn't available here. Use the on-screen arrows, or open the game in Safari."; $('tiltmsg').hidden = false; } else $('tiltmsg').hidden = true; } $('tilt').textContent = Input.tilt.on ? 'Tilt: on' : 'Tilt: off'; $('tilt').setAttribute('aria-pressed', Input.tilt.on); $('flip').hidden = !Input.tilt.on; };
   // full screen: the browser's own where it exists (iPad, Android, computers), otherwise the Home Screen steps (iPhone)
   { const root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen, installed = navigator.standalone || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches, isFull = () => document.fullscreenElement || document.webkitFullscreenElement, can = ask && (document.fullscreenEnabled || document.webkitFullscreenEnabled), phone = /iPhone|iPod/.test(navigator.userAgent) && !window.claude;
     const marks = () => { for (const b of document.querySelectorAll('.fs')) b.hidden = installed || !(can || phone); $('full').textContent = isFull() ? 'Leave full screen' : 'Full screen'; };
@@ -218,7 +256,7 @@
     $('fbtn').onclick = $('full').onclick = flip; $('hsok').onclick = () => { $('homescreen').hidden = true; }; for (const t of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(t, () => { marks(); resize(); }); marks(); }
   $('tilt').onclick = tiltBtn; $('tilt').hidden = !coarse; $('keys').hidden = coarse;
   try { if (sessionStorage.getItem('mlgf-tilt')) { $('tiltmsg').textContent = 'Tilt is allowed. Tap the button once more to switch it on.'; $('tiltmsg').hidden = !coarse; sessionStorage.removeItem('mlgf-tilt'); } } catch (e) {}
-  for (const n of ['left', 'right', 'gas', 'brake']) Input.pedal($('p' + n), n);
+  for (const n of ['left', 'right', 'gas', 'brake', 'fire', 'use']) Input.pedal($('p' + n), n);
   addEventListener('keydown', e => { if (e.repeat || (e.target.closest && e.target.closest('input'))) return; if (e.code === 'Escape' || e.code === 'KeyP') pause(); else if (e.code === 'KeyC') flipView(); else if (e.code === 'KeyM') band(); else if (e.code === 'KeyN') mute(); else if (e.code === 'KeyR' && mode === 'drive') reset(); else if (e.code === 'Enter' && mode === 'title' && e.target === document.body) start(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'drive' && !net) pause(); });
   const showBest = () => { const b = parseFloat(store(bestKey())); $('rec').textContent = b ? 'Best lap here: ' + fmt(b) : ''; };
@@ -251,5 +289,5 @@
   $('kfriends').hidden = !Net.ready; $('web').hidden = !window.claude; $('kfriends').onclick = () => { Sound.start(); $('lname').value = store('name') || ''; say(''); show('lobby'); drawLobby(); };
   loadTrack(chosen); show('title'); $('load').hidden = true; requestAnimationFrame(frame);
   { const m = location.hash.match(/^#race-([A-Za-z]{3,6}\d{3})$/); if (m && Net.ready) { $('kfriends').click(); $('lcode').value = m[1].toUpperCase(); say('Type your name, then tap Join.'); } }
-  window.Game = { get T() { return T; }, get P() { return P; }, get scene() { return scene; }, get me() { return me; }, get mode() { return mode; }, get lap() { return lap; }, get lapT() { return lapT; }, get laps() { return laps; }, get field() { return field; }, get place() { return orderNow(); }, get net() { return net; }, get prog() { return myProg(); }, gl, warp: s => { const tr = me.travelled; let d = s - me.s; me = Physics.spawn(T, s); me.travelled = tr + d; }, skipCount: () => { count = .01; } }; // handy for testing
+  window.Game = { get T() { return T; }, get P() { return P; }, get scene() { return scene; }, get me() { return me; }, get mode() { return mode; }, get lap() { return lap; }, get lapT() { return lapT; }, get laps() { return laps; }, get field() { return field; }, get place() { return orderNow(); }, get net() { return net; }, get prog() { return myProg(); }, get S() { return S; }, gl, warp: s => { const tr = me.travelled; let d = s - me.s; me = Physics.spawn(T, s); me.travelled = tr + d; }, skipCount: () => { count = .01; } }; // handy for testing
 })();

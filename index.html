@@ -8,11 +8,11 @@
 
 <main id="title">
   <h1><span>Miles</span><span>likes to</span><span>go fast</span></h1>
-  <div id="kinds" class="row" role="group" aria-label="Game"><button id="kpole" type="button">Take pole</button><button id="krace" type="button">Race</button><button id="kfriends" type="button" hidden>Friends</button></div>
+  <div id="kinds" class="row" role="group" aria-label="Game"><button id="kpole" type="button">Take pole</button><button id="krace" type="button">Race</button><button id="kspy" type="button">Spy</button></div>
   <p class="where" id="how"></p>
   <div id="tracks" class="row" role="group" aria-label="Track"></div>
-  <div class="row"><button id="go" class="main" type="button">Drive</button><div id="paints" role="group" aria-label="Car colour"></div></div>
-  <div class="row"><button id="tilt" type="button" aria-pressed="false">Steer by tilting</button><button id="full" class="fs" type="button" hidden>Full screen</button></div>
+  <div class="row" id="play"><button id="go" class="main" type="button">Drive</button><button id="kfriends" type="button" hidden><svg width="34" height="26" viewBox="0 0 34 26" fill="currentColor" aria-hidden="true"><circle cx="11" cy="7" r="6"/><circle cx="25" cy="9" r="4.6"/><path d="M0 26c0-7 4.500-11 11-11s11 4 11 11zM24.500 26c0-4-1-7-3-9 6-2.500 12.500 1 12.500 9z"/></svg>Race friends</button><div id="paints" role="group" aria-label="Car colour"></div></div>
+  <div class="row" id="opts"><button id="tilt" type="button" aria-pressed="false">Tilt: off</button><button id="gtitle" type="button" hidden>Garage</button><button id="full" class="fs" type="button" hidden>Full screen</button></div>
   <div class="tunes" role="group" aria-label="Music"></div>
   <p id="tiltmsg" class="small" role="status" hidden></p>
   <p id="keys" class="small">Arrow keys: up is gas, down is brake, left and right steer. C changes the view, M stops the music.</p>
@@ -27,18 +27,20 @@
   <svg id="map" aria-hidden="true"><path fill="none" stroke="#14171b" stroke-width="42" stroke-linejoin="round"/><path fill="none" stroke="#fff" stroke-width="20" stroke-linejoin="round"/><g id="dots"></g><circle id="dgh" r="24" fill="#35d6ff"/><circle id="dme" r="30" fill="#e0301e" stroke="#fff" stroke-width="8"/></svg>
   <div id="corner"></div><div id="helper" hidden>Braking for you</div>
   <div id="toast" role="status" hidden><b id="ta"></b><span id="tb"></span></div>
+  <div id="hurt" aria-hidden="true"></div><div id="spy" hidden><div class="bar"><span>Armor</span><i><b id="armorb"></b></i></div><div class="bar en"><span>Blaster</span><i><b id="energyb"></b></i></div><div id="gadget"></div></div>
   <div id="lights" hidden><i></i><i></i><i></i><i></i><i></i></div>
   <div id="spdbox"><span id="spd">0</span><small>mph</small></div>
 </section>
-<div id="pads" hidden><button id="pleft" type="button" aria-label="Steer left">‹</button><button id="pright" type="button" aria-label="Steer right">›</button><button id="pbrake" type="button">Brake</button><button id="pgas" type="button">Gas</button></div>
+<div id="pads" hidden><button id="pleft" type="button" aria-label="Steer left">‹</button><button id="pright" type="button" aria-label="Steer right">›</button><button id="pbrake" type="button">Brake</button><button id="pgas" type="button">Gas</button><button id="pfire" type="button">Fire</button><button id="puse" type="button">Gadget</button></div>
 
 <section id="pause" class="panel" hidden><div><h2>Pit stop</h2><p id="lvl"></p><div class="row"><button id="resume" type="button">Keep driving</button><button id="backon" type="button">Put me back on track</button><button id="restart" type="button">Start over</button><button id="guide" type="button"></button><button id="mute" type="button">Car sounds off</button><button id="flip" type="button" hidden>Reverse tilt</button><button id="quit" type="button">Main menu</button></div><div class="tunes" role="group" aria-label="Music"></div></div></section>
-<section id="done" class="panel" hidden><div><div class="l"><h2 id="dh"></h2><p id="dp"></p><p id="dl"></p><div class="row"><button id="again" class="main" type="button">Go again</button><button id="home" type="button">Main menu</button></div></div><ol id="db"></ol></div></section>
+<section id="done" class="panel" hidden><div><div class="l"><h2 id="dh"></h2><p id="dp"></p><p id="dl"></p><div class="row"><button id="again" class="main" type="button">Go again</button><button id="gopen" type="button" hidden>Garage</button><button id="home" type="button">Main menu</button></div></div><ol id="db"></ol></div></section>
 <section id="lobby" class="panel" hidden><div><h2>Race friends</h2>
   <div id="lin"><label for="lname">Your name</label><input id="lname" maxlength="12" autocomplete="off" placeholder="First name or nickname"><button id="lmake" type="button">Start a new race</button><label for="lcode">Got a code?</label><div class="join"><input id="lcode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TURBO123"><button id="ljoin" type="button">Join</button></div></div>
   <div id="lroom" hidden><div class="code"><span>Race code</span><b id="lcodeshow"></b><button id="lcopy" type="button">Copy link</button></div><ul id="lplayers"></ul><div id="lpaints" role="group" aria-label="Your car colour"></div><button id="lstart" class="main" type="button">Start the race</button><p id="lwait"></p><div id="ltracks"></div><button id="lboost" type="button"></button></div>
   <p id="lmsg" role="status"></p><button id="lback" type="button">Main menu</button></div></section>
 <section id="homescreen" class="panel" hidden><div><h2>Go full screen</h2><p>iPhones only allow this for games on your Home Screen. It takes about ten seconds:</p><ol><li>Tap the <b>Share</b> button in Safari (the square with an arrow).</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>Go Fast</b> from your Home Screen.</li></ol><button id="hsok" type="button">Got it</button></div></section>
+<section id="garage" class="panel" hidden><div><h2>Garage</h2><p class="purse"><b id="intel">0</b> intel to spend. Earn more in spy races.</p><ul id="parts"></ul><button id="gback" type="button">Done</button></div></section>
 <div id="confetti" hidden></div>
 
 <script src="vendor/three.min.js"></script>
@@ -59,6 +61,7 @@
 <script src="js/world.js"></script>
 <script src="js/bay.js"></script>
 <script src="js/rivals.js"></script>
+<script src="js/spy.js"></script>
 <script src="js/net.js"></script>
 <script src="js/game.js"></script>
 </body></html>

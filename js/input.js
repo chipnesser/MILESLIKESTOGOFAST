@@ -1,7 +1,7 @@
 // Arrow keys, touch pedals and tilt all end up as the same three numbers.
 (function () {
-  const keys = {}, touch = {}, state = { steer: 0, gas: 0, brake: 0 };
-  const map = { ArrowUp: 'gas', ArrowDown: 'brake', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'gas', KeyS: 'brake', KeyA: 'left', KeyD: 'right' };
+  const keys = {}, touch = {}, state = { steer: 0, gas: 0, brake: 0, fire: 0, use: 0 };
+  const map = { ArrowUp: 'gas', ArrowDown: 'brake', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'gas', KeyS: 'brake', KeyA: 'left', KeyD: 'right', Space: 'fire', ShiftLeft: 'use', ShiftRight: 'use', KeyX: 'use' };
   addEventListener('keydown', e => { const k = map[e.code]; if (k && !(e.target.closest && e.target.closest('input'))) { keys[k] = 1; e.preventDefault(); } });
   addEventListener('keyup', e => { const k = map[e.code]; if (k) keys[k] = 0; });
   addEventListener('blur', () => { for (const k in keys) keys[k] = 0; for (const k in touch) touch[k] = 0; });
@@ -42,7 +42,7 @@
     read() {
       const l = keys.left || touch.left, r = keys.right || touch.right;
       state.steer = l || r ? (r ? 1 : 0) - (l ? 1 : 0) : tilt.on ? tilt.value : 0;
-      state.gas = keys.gas || touch.gas ? 1 : 0; state.brake = keys.brake || touch.brake ? 1 : 0;
+      state.gas = keys.gas || touch.gas ? 1 : 0; state.brake = keys.brake || touch.brake ? 1 : 0; state.fire = keys.fire || touch.fire ? 1 : 0; state.use = keys.use || touch.use ? 1 : 0;
       return state;
     }
   };

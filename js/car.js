@@ -32,6 +32,13 @@
     G.userData = { wheels, paint, roll(d, steer) { for (const q of wheels) { q.spin.rotation.x -= d / .35; if (q.front) q.w.rotation.y = -steer * .4; } } };
     return G;
   }
+  // spy kit: plates, bull bar and twin blasters. Added once, shown only in spy mode.
+  function armor(G, inside) {
+    const K = new THREE.Group(), steel = lam(0x4a525a), dark = lam(0x15181d), glow = new THREE.MeshBasicMaterial({ color: 0x35f0ff }); G.add(K);
+    if (inside) { for (const s of [-1, 1]) { const b = mesh(new THREE.CylinderGeometry(.035, .045, .7, 8), steel, .36 + s * .42, -.4, -1.75, K); b.rotation.x = Math.PI / 2; mesh(new THREE.CylinderGeometry(.022, .022, .02, 8), glow, .36 + s * .42, -.4, -2.105, K).rotation.x = Math.PI / 2; } return K; }
+    mesh(box(1.7, .3, .16), steel, 0, .42, -2.2, K); for (const s of [-1, 1]) { mesh(box(.09, .34, 1.7), steel, s * 1.0, .52, .02, K); mesh(box(.12, .5, .2), dark, s * .55, .5, -2.26, K); const b = mesh(new THREE.CylinderGeometry(.06, .08, .9, 8), dark, s * .5, .96, -1.05, K); b.rotation.x = Math.PI / 2; mesh(new THREE.CylinderGeometry(.045, .045, .02, 8), glow, s * .5, .96, -1.51, K).rotation.x = Math.PI / 2; }
+    mesh(box(.75, .1, .5), dark, 0, 1.36, .25, K); mesh(box(.5, .05, .06), glow, 0, 1.36, -.02, K); return K;
+  }
   // what the driver sees; origin is the driver's eye
   function cockpit(color) {
     const G = new THREE.Group(), paint = lam(color, { side: THREE.DoubleSide }), dark = lam(0x20242a), trim = lam(0x343a42), black = lam(0x101317), metal = lam(0xaeb6bd), red = lam(0xe3261b);
@@ -81,5 +88,5 @@
     function dial(mph, r) { g.fillStyle = '#12061f'; g.fillRect(0, 0, 384, 160); for (let i = 0; i < 24; i++) { g.fillStyle = i / 24 < r ? `hsl(${330 - i * 6} 100% 62%)` : '#33204a'; g.fillRect(12 + i * 15, 12, 11, 22); } g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '900 96px "Barlow Condensed",Arial Narrow,sans-serif'; g.fillText(mph, 180, 128); g.font = '700 26px "Barlow Condensed",Arial Narrow,sans-serif'; g.fillStyle = '#ff9bd0'; g.fillText('mph', 288, 126); tex.needsUpdate = true; }
     G.userData = { W: bar, bars: true, dial, paint }; return G;
   }
-  window.CarModel = { skiBody, skiSeat, exterior, cockpit, skin, lam, mesh, box };
+  window.CarModel = { armor, skiBody, skiSeat, exterior, cockpit, skin, lam, mesh, box };
 })();

@@ -8,7 +8,7 @@
   const accelAt = (v, R = CAR) => Math.max(0, R.push * (1 - (v / R.top) ** 2)) + .05;
   function spawn(T, s) {
     const p = T.at(s);
-    return { x: p.x, y: p.y, z: p.z, h: p.h, dir: p.h, v: 0, steer: 0, i: Math.floor(((s % T.L) + T.L) % T.L / T.ds) % T.n, s: ((s % T.L) + T.L) % T.L, d: 0, slip: 0, grass: false, hit: 0, hitCool: 0, travelled: 0, boost: 1, up: 0, vy: 0, jumped: 0, landed: 0 };
+    return { x: p.x, y: p.y, z: p.z, h: p.h, dir: p.h, v: 0, steer: 0, i: Math.floor(((s % T.L) + T.L) % T.L / T.ds) % T.n, s: ((s % T.L) + T.L) % T.L, d: 0, slip: 0, grass: false, hit: 0, hitCool: 0, travelled: 0, boost: 1, gripUp: 1, up: 0, vy: 0, jumped: 0, landed: 0 };
   }
   // input: {steer -1..1, gas 0..1, brake 0..1}; help: 0..1 from the adaptive coach
   function step(c, T, input, help, pace, dt) {
@@ -17,7 +17,7 @@
     const winding = input.steer * c.steer >= 0 && Math.abs(input.steer) > Math.abs(c.steer), rate = winding ? CAR.windOn / (1 + Math.max(0, c.v - 15) * .022) : CAR.windOff;
     c.steer += Math.max(-dt * rate, Math.min(dt * rate, input.steer - c.steer));
     const grass = Math.abs(c.d) > T.hw + (CAR.wide || 1.2); c.grass = grass;
-    const grip = CAR.grip * (1 + help * .4) * (grass ? .5 : 1);
+    const grip = CAR.grip * c.gripUp * (1 + help * .4) * (grass ? .5 : 1);
     const here = T.at(c.s);
     let gas = input.gas, brake = input.brake;
     // helper: eases off for you when you are far too fast for the next corner

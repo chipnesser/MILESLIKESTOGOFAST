@@ -17,6 +17,7 @@
       // look at everyone just ahead
       const others = L.filter(b => b !== a).map(b => [b.prog - a.prog, b.d, b.v]); for (const p of people) others.push([p.prog - a.prog, p.d, p.v]);
       for (const [gap, d, v] of others) if (gap > 0 && gap < 9 + a.v * .55 && Math.abs(d - a.d) < WIDE + .7) { const room = side => lim - side * d; const side = room(1) > room(-1) ? 1 : -1; lane = d + side * (WIDE + 1.1); if (gap < 7 + a.v * .16 && Math.abs(d - a.d) < WIDE) want = Math.min(want, v * .97); }
+      if (a.stun > 0) { want = 3; lane = a.d; } // knocked out in spy mode
       lane = Math.max(-lim, Math.min(lim, lane));
       const acc = want > a.v ? Math.min(want - a.v, Physics.accelAt(a.v, R) * .98 * dt) : Math.max(want - a.v, -R.brake * dt); a.v = Math.max(0, a.v + acc + a.bump); a.bump = 0;
       const slide = Math.max(-2.6, Math.min(2.6, (lane - a.d) * 1.5)) * Math.min(1, a.v / 10); a.d += slide * dt; a.yaw = slide / Math.max(8, a.v);
