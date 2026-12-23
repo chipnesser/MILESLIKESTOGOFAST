@@ -248,7 +248,7 @@
   Net.on('p', m => { const a = net && field.find(a => a.pid === m.id); if (a) Net.hear(a, m.s, m.d, m.v, m.at, m.y, m.u); });
   Net.on('n', m => { if (!net) return; field.filter(a => !a.human).forEach((a, i) => { const q = m.a[i]; if (q) { Net.hear(a, q[0], q[1], q[2], m.at); a.done = q[3]; } }); });
   Net.on('lost', () => { const mid = net && net.final == null; if (net) endNet(); Sound.drive(me, 0, false); say(mid ? 'Lost the connection. Join again with the same code.' : 'Lost the connection.'); show('lobby'); drawLobby(); });
-  $('kfriends').hidden = !Net.ready; $('kfriends').onclick = () => { Sound.start(); $('lname').value = store('name') || ''; say(''); show('lobby'); drawLobby(); };
+  $('kfriends').hidden = !Net.ready; $('web').hidden = !window.claude; $('kfriends').onclick = () => { Sound.start(); $('lname').value = store('name') || ''; say(''); show('lobby'); drawLobby(); };
   loadTrack(chosen); show('title'); $('load').hidden = true; requestAnimationFrame(frame);
   { const m = location.hash.match(/^#race-([A-Za-z]{3,6}\d{3})$/); if (m && Net.ready) { $('kfriends').click(); $('lcode').value = m[1].toUpperCase(); say('Type your name, then tap Join.'); } }
   window.Game = { get T() { return T; }, get P() { return P; }, get scene() { return scene; }, get me() { return me; }, get mode() { return mode; }, get lap() { return lap; }, get lapT() { return lapT; }, get laps() { return laps; }, get field() { return field; }, get place() { return orderNow(); }, get net() { return net; }, get prog() { return myProg(); }, gl, warp: s => { const tr = me.travelled; let d = s - me.s; me = Physics.spawn(T, s); me.travelled = tr + d; }, skipCount: () => { count = .01; } }; // handy for testing
