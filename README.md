@@ -1,0 +1,36 @@
+# Miles Likes to Go Fast
+
+A first-person racing game that runs in a web browser. Designed by Miles.
+
+**To play:** open `index.html`. There is nothing to install or build.
+
+| Do this | Keyboard | iPad |
+|---|---|---|
+| Gas / brake | Up / Down | Pedals on screen |
+| Steer | Left / Right | Arrows on screen, or tilt |
+| Change view | C | Camera button |
+| Pause / reset / mute | P / R / M | Pause button |
+
+Tilt on an iPad needs the game to be on an https web address (GitHub Pages works).
+
+## What's here
+
+- `js/tracks/` one file per track. Copy one to make a new track.
+- `js/track.js` turns track data into a road
+- `js/physics.js` how the car drives. Feel numbers are at the top.
+- `js/coach.js` the part that learns: harder when you drive clean, kinder when you crash
+- `js/car.js` what the car looks like, inside and out
+- `js/world.js` scenery
+- `js/input.js`, `js/sound.js` controls and sound
+- `js/game.js` menus, laps, timing, cameras
+
+## Plan
+
+- [x] Pole position at Road America with one car
+- [ ] Race mode with other cars on track
+- [ ] Spy mode with armored cars
+- [ ] Zombie survival mode
+- [ ] More tracks: Nürburgring, Laguna Seca, Sebring, Monaco and others
+- [ ] Five starter cars, plus unlocks for finishing tracks
+
+Track shapes are simplified. Not affiliated with any track or car maker.

@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"></head><body>
+<title>Miles Likes to Go Fast</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<canvas id="view" aria-label="The race track"></canvas>
+<div id="load">Warming up the tyres…</div>
+<div id="nogl" hidden>This browser can't show 3D. Try Safari or Chrome.</div>
+
+<main id="title">
+  <h1><span>Miles</span><span>likes to</span><span>go fast</span></h1>
+  <div class="where"><svg id="tmap" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="34" stroke-linejoin="round"/><circle id="tdot" r="38" fill="#ffd21f"/></svg><div><b>Road America</b>Pole position: three laps, one fast car</div></div>
+  <div class="row"><button id="go" class="main" type="button">Drive</button><div id="paints" role="group" aria-label="Car colour"></div></div>
+  <div class="row"><button id="tilt" type="button" aria-pressed="false">Steer by tilting</button></div>
+  <p id="tiltmsg" class="small" role="status" hidden></p>
+  <p id="keys" class="small">Arrow keys: up is gas, down is brake, left and right steer. C changes the view.</p>
+  <p id="rec" class="small"></p>
+</main>
+
+<section id="hud" hidden>
+  <div class="tl"><div class="cell">Place<b id="pos">–</b></div><div class="cell">Lap<b id="lap">1/3</b></div><div class="cell now">Time<b id="time">0:00.00</b></div><div class="cell opt">Your best<b id="best"></b></div><div class="cell pole">Pole<b id="polet"></b></div></div>
+  <div id="gap" hidden></div>
+  <div class="tr"><button id="vbtn" class="sq" type="button" aria-label="Change view"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 7h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button id="pbtn" class="sq" type="button" aria-label="Pause"><svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor"><path d="M4 2h5v18H4zM13 2h5v18h-5z"/></svg></button></div>
+  <svg id="map" aria-hidden="true"><path fill="none" stroke="#14171b" stroke-width="42" stroke-linejoin="round"/><path fill="none" stroke="#fff" stroke-width="20" stroke-linejoin="round"/><circle id="dgh" r="24" fill="#35d6ff"/><circle id="dme" r="30" fill="#e0301e" stroke="#fff" stroke-width="8"/></svg>
+  <div id="corner"></div><div id="helper" hidden>Braking for you</div>
+  <div id="toast" role="status" hidden><b id="ta"></b><span id="tb"></span></div>
+  <div id="lights" hidden><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="spdbox"><span id="spd">0</span><small>mph</small></div>
+</section>
+<div id="pads" hidden><button id="pleft" type="button" aria-label="Steer left">‹</button><button id="pright" type="button" aria-label="Steer right">›</button><button id="pbrake" type="button">Brake</button><button id="pgas" type="button">Gas</button></div>
+
+<section id="pause" class="panel" hidden><div><h2>Pit stop</h2><p id="lvl"></p><div class="row"><button id="resume" type="button">Keep driving</button><button id="backon" type="button">Put me back on track</button><button id="restart" type="button">Start over</button><button id="mute" type="button">Turn sound off</button><button id="flip" type="button" hidden>Reverse tilt</button><button id="quit" type="button">Main menu</button></div></div></section>
+<section id="done" class="panel" hidden><div><div class="l"><h2 id="dh"></h2><p id="dp"></p><p id="dl"></p><div class="row"><button id="again" class="main" type="button">Go again</button><button id="home" type="button">Main menu</button></div></div><ol id="db"></ol></div></section>
+<div id="confetti" hidden></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/tracks/road-america.js"></script>
+<script src="js/track.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/coach.js"></script>
+<script src="js/input.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/car.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+</body></html>
