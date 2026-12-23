@@ -1,6 +1,6 @@
 // How the car drives. Change the numbers in CAR to change how it feels.
 (function () {
-  const CAR = { top: 69, push: 11, brake: 23, grip: 18, reverse: 7, tightest: 9 }; // metres and seconds
+  const CAR = { top: 69, push: 11, brake: 23, grip: 20.5, windOn: 3.4, windOff: 6, reverse: 7, tightest: 9 }; // metres and seconds
   const wrap = Track.wrap;
   const accelAt = v => Math.max(0, CAR.push * (1 - (v / CAR.top) ** 2)) + .05;
   function spawn(T, s) {
@@ -9,14 +9,16 @@
   }
   // input: {steer -1..1, gas 0..1, brake 0..1}; help: 0..1 from the adaptive coach
   function step(c, T, input, help, pace, dt) {
-    c.steer += Math.max(-dt * 5.5, Math.min(dt * 5.5, input.steer - c.steer));
+    // the wheel winds on slowly and springs back quickly, and slower still at speed, so a tap is a nudge
+    const winding = input.steer * c.steer >= 0 && Math.abs(input.steer) > Math.abs(c.steer), rate = winding ? CAR.windOn / (1 + Math.max(0, c.v - 15) * .022) : CAR.windOff;
+    c.steer += Math.max(-dt * rate, Math.min(dt * rate, input.steer - c.steer));
     const grass = Math.abs(c.d) > T.hw + 1.2; c.grass = grass;
     const grip = CAR.grip * (1 + help * .4) * (grass ? .5 : 1);
     const here = T.at(c.s);
     let gas = input.gas, brake = input.brake;
     // helper: eases off for you when you are far too fast for the next corner
     c.helping = false;
-    if (help > .35 && c.v > 14) {
+    if (help > .22 && c.v > 14) {
       const ahead = T.at(c.s + c.v * .35), vi = Math.floor(((c.s + c.v * .35) % T.L) / T.ds) % T.n;
       if (c.v > pace.v[vi] * (1.32 - help * .3) && ahead) { gas = 0; brake = Math.max(brake, .35 + help * .4); c.helping = true; }
     }
@@ -35,7 +37,7 @@
     // helper: a gentle hand on the wheel, only when you are not fighting it
     const off = wrap(here.h - c.h);
     if (v > 6 && Math.abs(off) < 1.2) {
-      const w = .10 + help * .5, look = T.at(c.s + v * .15).k * v, aim = Math.max(-.25, Math.min(.25, -c.d * .02));
+      const w = .24 + help * .45, look = T.at(c.s + v * .15).k * v, aim = Math.max(-.25, Math.min(.25, -c.d * .02));
       let t = look * .8 + (off + aim) * 1.5;
       if (c.steer * t < 0) t *= .25;
       const lim = grip / Math.max(6, v); t = Math.max(-lim, Math.min(lim, t));
@@ -63,5 +65,5 @@
     }
     c.y = T.at(c.s).y;
   }
-  window.Physics = { CAR, spawn, step, accelAt, pace: T => T.pace(CAR.grip, CAR.brake * .72, accelAt, CAR.top - 1) };
+  window.Physics = { CAR, spawn, step, accelAt, pace: T => T.pace(18, CAR.brake * .72, accelAt, CAR.top - 1) };
 })();

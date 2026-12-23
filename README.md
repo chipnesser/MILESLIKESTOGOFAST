@@ -9,7 +9,8 @@ A first-person racing game that runs in a web browser. Designed by Miles.
 | Gas / brake | Up / Down | Pedals on screen |
 | Steer | Left / Right | Arrows on screen, or tilt |
 | Change view | C | Camera button |
-| Pause / reset / mute | P / R / M | Pause button |
+| Pause / reset | P / R | Pause button |
+| Music / car sounds | M / N | Pause button |
 
 Tilt on an iPad needs the game to be on an https web address (GitHub Pages works).
 
@@ -21,7 +22,8 @@ Tilt on an iPad needs the game to be on an https web address (GitHub Pages works
 - `js/coach.js` the part that learns: harder when you drive clean, kinder when you crash
 - `js/car.js` what the car looks like, inside and out
 - `js/world.js` scenery
-- `js/input.js`, `js/sound.js` controls and sound
+- `js/input.js`, `js/sound.js` controls and car sounds
+- `js/music.js` plays the soundtrack; the notes are in `tools/song.js`
 - `js/game.js` menus, laps, timing, cameras
 
 ## Plan
@@ -30,7 +32,8 @@ Tilt on an iPad needs the game to be on an https web address (GitHub Pages works
 - [ ] Race mode with other cars on track
 - [ ] Spy mode with armored cars
 - [ ] Zombie survival mode
-- [ ] More tracks: Nürburgring, Laguna Seca, Sebring, Monaco and others
+- [x] Second track: Laguna Seca
+- [ ] More tracks: Nürburgring, Sebring, Monaco and others
 - [ ] Five starter cars, plus unlocks for finishing tracks
 
 Track shapes are simplified. Not affiliated with any track or car maker.

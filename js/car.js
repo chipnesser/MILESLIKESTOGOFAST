@@ -42,15 +42,15 @@
     for (const x of [.42, .62, 1.2]) { const v = mesh(new THREE.CylinderGeometry(.055, .055, .03, 14), metal, x, -.47, -.55, G); v.rotation.x = 1.4; mesh(new THREE.CylinderGeometry(.042, .042, .034, 14), black, x, -.47, -.548, G).rotation.x = 1.4; }
     // digital dial
     const cv = document.createElement('canvas'); cv.width = 384; cv.height = 160; const tex = new THREE.CanvasTexture(cv);
-    mesh(box(.44, .2, .05), black, 0, -.325, -.68, G); const scr = mesh(new THREE.PlaneGeometry(.41, .171), new THREE.MeshBasicMaterial({ map: tex }), 0, -.325, -.65, G);
+    mesh(box(.44, .2, .05), black, 0, -.31, -.68, G); const scr = mesh(new THREE.PlaneGeometry(.41, .171), new THREE.MeshBasicMaterial({ map: tex }), 0, -.31, -.65, G);
     // pillars, roof and mirror
     const bar = (a, b, w, m) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), q = mesh(box(w, A.distanceTo(B), w * .8), m, 0, 0, 0, G); q.position.copy(A).add(B).multiplyScalar(.5); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); return q; };
     bar([-.8, -.45, -.8], [-.56, .42, -.42], .06, dark); bar([1.52, -.45, -.8], [1.28, .42, -.42], .06, dark); bar([-.6, .415, -.45], [1.32, .415, -.45], .07, dark);
     mesh(box(.25, .075, .03), black, .22, .3, -.55, G); mesh(box(.23, .055, .005), lam(0x8fb6cc, { emissive: 0x2c4a5a }), .22, .3, -.533, G);
     // steering wheel and gloves
-    const col = new THREE.Group(); col.position.set(0, -.5, -.5); col.rotation.x = -.32; G.add(col); const W = new THREE.Group(); col.add(W);
-    mesh(new THREE.TorusGeometry(.175, .017, 7, 26), black, 0, 0, 0, W); mesh(box(.3, .035, .015), trim, 0, 0, 0, W); mesh(box(.035, .16, .015), trim, 0, -.08, 0, W); mesh(new THREE.CylinderGeometry(.05, .05, .03, 14), trim, 0, 0, .005, W).rotation.x = Math.PI / 2; mesh(box(.03, .036, .037), red, 0, .175, 0, W);
-    for (const s of [-1, 1]) { const h = mesh(box(.058, .085, .065), red, s * .178, .02, .01, W); h.rotation.z = -s * .15; mesh(box(.05, .035, .05), lam(0xf4f4f0), s * .185, -.045, .03, W); const arm = mesh(new THREE.CylinderGeometry(.032, .045, .34, 7), lam(0x2a56c6), s * .2, -.14, .15, W); arm.rotation.x = .9; }
+    const col = new THREE.Group(); col.position.set(0, -.525, -.5); col.rotation.x = -.32; G.add(col); const W = new THREE.Group(); col.add(W);
+    mesh(new THREE.TorusGeometry(.175, .017, 7, 26), black, 0, 0, 0, W); mesh(box(.3, .035, .015), trim, 0, 0, 0, W); mesh(box(.035, .16, .015), trim, 0, -.08, 0, W); mesh(new THREE.CylinderGeometry(.05, .05, .03, 14), trim, 0, 0, .005, W).rotation.x = Math.PI / 2; mesh(box(.022, .035, .037), red, 0, .175, 0, W);
+    for (const s of [-1, 1]) { const h = mesh(box(.058, .085, .065), red, s * .172, -.05, .01, W); h.rotation.z = -s * .15; mesh(box(.05, .035, .05), lam(0xf4f4f0), s * .172, -.115, .03, W); }
     const g = cv.getContext('2d');
     function dial(mph, r, gear) {
       g.fillStyle = '#0a0e13'; g.fillRect(0, 0, 384, 160);

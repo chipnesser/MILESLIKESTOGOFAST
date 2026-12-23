@@ -8,11 +8,12 @@
 
 <main id="title">
   <h1><span>Miles</span><span>likes to</span><span>go fast</span></h1>
-  <div class="where"><svg id="tmap" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="34" stroke-linejoin="round"/><circle id="tdot" r="38" fill="#ffd21f"/></svg><div><b>Road America</b>Pole position: three laps, one fast car</div></div>
+  <p class="where">Pick a track. Three laps to take pole.</p>
+  <div id="tracks" class="row" role="group" aria-label="Track"></div>
   <div class="row"><button id="go" class="main" type="button">Drive</button><div id="paints" role="group" aria-label="Car colour"></div></div>
   <div class="row"><button id="tilt" type="button" aria-pressed="false">Steer by tilting</button></div>
   <p id="tiltmsg" class="small" role="status" hidden></p>
-  <p id="keys" class="small">Arrow keys: up is gas, down is brake, left and right steer. C changes the view.</p>
+  <p id="keys" class="small">Arrow keys: up is gas, down is brake, left and right steer. C changes the view, M stops the music.</p>
   <p id="rec" class="small"></p>
 </main>
 
@@ -28,16 +29,18 @@
 </section>
 <div id="pads" hidden><button id="pleft" type="button" aria-label="Steer left">‹</button><button id="pright" type="button" aria-label="Steer right">›</button><button id="pbrake" type="button">Brake</button><button id="pgas" type="button">Gas</button></div>
 
-<section id="pause" class="panel" hidden><div><h2>Pit stop</h2><p id="lvl"></p><div class="row"><button id="resume" type="button">Keep driving</button><button id="backon" type="button">Put me back on track</button><button id="restart" type="button">Start over</button><button id="mute" type="button">Turn sound off</button><button id="flip" type="button" hidden>Reverse tilt</button><button id="quit" type="button">Main menu</button></div></div></section>
+<section id="pause" class="panel" hidden><div><h2>Pit stop</h2><p id="lvl"></p><div class="row"><button id="resume" type="button">Keep driving</button><button id="backon" type="button">Put me back on track</button><button id="restart" type="button">Start over</button><button id="guide" type="button"></button><button id="band" type="button">Music off</button><button id="mute" type="button">Car sounds off</button><button id="flip" type="button" hidden>Reverse tilt</button><button id="quit" type="button">Main menu</button></div></div></section>
 <section id="done" class="panel" hidden><div><div class="l"><h2 id="dh"></h2><p id="dp"></p><p id="dl"></p><div class="row"><button id="again" class="main" type="button">Go again</button><button id="home" type="button">Main menu</button></div></div><ol id="db"></ol></div></section>
 <div id="confetti" hidden></div>
 
 <script src="vendor/three.min.js"></script>
 <script src="js/tracks/road-america.js"></script>
+<script src="js/tracks/laguna-seca.js"></script>
 <script src="js/track.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/coach.js"></script>
 <script src="js/input.js"></script>
+<script src="js/music.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/car.js"></script>
 <script src="js/world.js"></script>

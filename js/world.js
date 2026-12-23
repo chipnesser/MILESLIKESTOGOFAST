@@ -17,7 +17,7 @@
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t }));
   }
   function build(T, scene) {
-    seed = 7; const HW = T.hw, WALL = T.wall, haze = 0xcfe4ea;
+    seed = 7; const look = T.def.look, HW = T.hw, WALL = T.wall, haze = 0xcfe4ea;
     scene.background = C(haze); scene.fog = new THREE.Fog(haze, 260, 1150);
     scene.add(new THREE.HemisphereLight(0xdff1ff, 0x6d7a42, .72)); const sun = new THREE.DirectionalLight(0xfff0cf, .78); sun.position.set(-.55, .7, .35); scene.add(sun);
     // sky dome with a real gradient, plus chunky clouds
@@ -30,12 +30,12 @@
     x0 -= 420; x1 += 420; z0 -= 420; z1 += 420;
     const noise = (x, z) => Math.sin(x * .011 + 1) * Math.cos(z * .009) * 8 + Math.sin(x * .027 + z * .021) * 3.5;
     function ground(x, z) { let w = 0, y = 0, m = 1e9; for (let i = 0; i < T.n; i += 4) { const d = (T.x[i] - x) ** 2 + (T.z[i] - z) ** 2; if (d < m) m = d; const q = 1 / (d * d + 1); w += q; y += q * T.y[i]; } const d = Math.sqrt(m), f = Math.max(0, Math.min(1, (d - 26) / 90)); return { y: y / w + (noise(x, z) + 7) * f - (d < 34 ? 1.6 : 0) + Math.max(0, d - 190) * .1, d }; }
-    const cell = 13, nx = Math.ceil((x1 - x0) / cell), nz = Math.ceil((z1 - z0) / cell), H = [], pos = [], col = [], G1 = C(0x6fa83a), G2 = C(0x4f8a33), G3 = C(0x9ab545), t = new THREE.Color();
+    const cell = 13, nx = Math.ceil((x1 - x0) / cell), nz = Math.ceil((z1 - z0) / cell), H = [], pos = [], col = [], [G1, G2, G3] = look.grass.map(C), t = new THREE.Color();
     for (let i = 0; i <= nx; i++) { H.push([]); for (let j = 0; j <= nz; j++) H[i].push(ground(x0 + i * cell, z0 + j * cell).y); }
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const p = (a, b) => [x0 + a * cell, H[a][b], z0 + b * cell]; for (const tr of [[[i, j], [i, j + 1], [i + 1, j]], [[i + 1, j], [i, j + 1], [i + 1, j + 1]]]) { const n = noise(i * 9, j * 9) / 22 + .5; t.copy(G2).lerp(G1, Math.max(0, Math.min(1, n + ran(-.15, .15)))).lerp(G3, rnd() * .18); for (const q of tr) { pos.push(...p(...q)); col.push(t.r, t.g, t.b); } } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })));
     // road, verge, lines and kerbs
-    const r1 = C(0x4a4f57), r2 = C(0x454a52), v1 = C(0x78b03e), v2 = C(0x6ca439), white = C(0xf7f7f2), red = C(0xe0301e);
+    const r1 = C(0x4a4f57), r2 = C(0x454a52), [v1, v2] = look.verge.map(C), white = C(0xf7f7f2), red = C(0xe0301e);
     scene.add(strip(T, -HW, HW, .03, i => i % 8 < 4 ? r1 : r2));
     for (const s of [-1, 1]) {
       scene.add(strip(T, s * HW, s * (WALL + 3), 0, i => i % 16 < 8 ? v1 : v2)); 
@@ -53,13 +53,13 @@
     const chk = strip(T, -HW, HW, .05, () => white, 0, 1); scene.add(chk); { const v = [], c = []; for (let a = 0; a < 15; a++) for (let b = 0; b < 3; b++) { const m = mesh(box(1, .01, 1), new THREE.MeshBasicMaterial({ color: (a + b) % 2 ? 0x15181d : 0xffffff })); place(m, b, -7 + a, .06); } }
     function gantry(s, text, bg, fg) { const G = new THREE.Group(), steel = lam(0xe9edf0); for (const q of [-1, 1]) mesh(box(.6, 8.4, .6), steel, q * (HW + 2.6), 4.2, 0, G); mesh(box(HW * 2 + 6, 2.5, .7), lam(bg), 0, 7.6, 0, G); const a = sign(text, HW * 2 + 4, 2, '#' + C(bg).getHexString(), fg); a.position.set(0, 7.6, .37); G.add(a); const back = a.clone(); back.position.z = -.37; back.rotation.y = Math.PI; G.add(back); place(G, s, 0); return G; }
     const start = gantry(2, 'MILES LIKES TO GO FAST', 0xe0301e, '#ffffff'); const lamps = []; for (let i = 0; i < 5; i++) lamps.push(mesh(new THREE.CylinderGeometry(.42, .42, .2, 14), new THREE.MeshBasicMaterial({ color: 0x3a1512 }), -3 + i * 1.5, 5.9, .4, start)); lamps.forEach(l => l.rotation.x = Math.PI / 2); mesh(box(7.8, 1.1, .3), lam(0x15181d), 0, 5.9, .15, start);
-    // footbridge after Turn 5
-    const five = T.segs.find(q => q.name === 'Turn 5'); if (five) gantry(five.b + 28, 'ELKHART LAKE', 0xffd21f, '#15181d');
+    // second banner
+    { const [n, m, words] = T.def.bridge; gantry(T.segs.find(q => q.name === n).b + m, words, 0xffd21f, '#15181d'); }
     // grandstands full of people
     const people = [0xe0301e, 0x2a56c6, 0xffd21f, 0xffffff, 0x1f9d55, 0xff8a1e, 0x222831], fans = [];
     function stand(s, d, len) { const G = new THREE.Group(); for (let r = 0; r < 6; r++) mesh(box(2, 1 + r * .9, len), lam(r % 2 ? 0xc6ced3 : 0xaeb8be), r * 2, (1 + r * .9) / 2, 0, G); mesh(box(13, .3, len + 2), lam(0x2a56c6), 5.5, 10.4, 0, G); for (const z of [-len / 2, len / 2]) mesh(box(.4, 10.4, .4), lam(0xffffff), 11, 5.2, z, G); place(G, s, d, 0, d < 0 ? Math.PI : 0); G.updateMatrixWorld(true); for (let r = 0; r < 6; r++) for (let z = -len / 2 + 1; z < len / 2; z += 1.05) if (rnd() < .8) fans.push([new THREE.Vector3(r * 2, 1.55 + r * .9, z).applyMatrix4(G.matrixWorld), people[Math.floor(rnd() * 7)]]); }
     const at = n => (T.segs.find(q => q.name === n) || T.segs[0]);
-    stand(70, 24, 62); stand(T.L - 70, 24, 46); stand(at('Turn 5').a - 40, 24, 40); stand(at('Canada Corner').a - 45, -24, 40);
+    stand(70, 24, 62); stand(T.L - 70, 24, 46); for (const [n, m, d] of T.def.stands) stand(at(n).a + m, d, 40);
     const FG = box(.62, 1.15, .55), fi = new THREE.InstancedMesh(FG, new THREE.MeshLambertMaterial({ color: 0xffffff }), fans.length), M = new THREE.Matrix4(); fans.forEach(([p, c], i) => { M.makeTranslation(p.x, p.y, p.z); fi.setMatrixAt(i, M); fi.setColorAt(i, C(c)); }); fi.frustumCulled = false; scene.add(fi);
     // pit building
     { const G = new THREE.Group(); mesh(box(10, 6, 110), lam(0xf4f4ef), 0, 3, 0, G); mesh(box(11, .6, 112), lam(0xe0301e), 0, 6.2, 0, G); for (let i = 0; i < 12; i++) { mesh(box(.2, 3.6, 6.6), lam(i % 2 ? 0x2b3138 : 0x39424b), 5.05, 1.8, -49.5 + i * 9, G); mesh(box(.2, 1.2, 6.6), lam(0x7fb4cf), 5.05, 4.8, -49.5 + i * 9, G); } place(G, 10, -29, 0); }
@@ -69,16 +69,16 @@
     // arrows on the outside wall of the tight corners
     for (const q of T.segs) if (q.kind !== 'S' && q.deg > 60) for (let m = q.a + 5; m < q.b; m += 20) { const o = sign(q.k > 0 ? '› › ›' : '‹ ‹ ‹', 6, 1.7, '#e0301e', '#ffffff'); place(o, m, (q.k > 0 ? -1 : 1) * (WALL + .5), 2.1, q.k > 0 ? -.75 : .75); o.material.side = THREE.DoubleSide; }
     // trees, with sun shadows painted on the ground
-    const spots = []; let tries = 0; while (spots.length < 2100 && tries++ < 9000) { const x = ran(x0, x1), z = ran(z0, z1), q = ground(x, z); if (q.d < 33 || (q.d < 62 && rnd() < .45)) continue; if (noise(x * 1.7, z * 1.7) < -5) continue; const far = Math.abs(T.x[0] - x) < 48 && Math.abs(z - T.z[0]) < 150; if (far) continue; spots.push([x, q.y - .3, z, ran(.8, 1.6), rnd()]); }
+    const spots = []; let tries = 0; while (spots.length < look.forest && tries++ < 9000) { const x = ran(x0, x1), z = ran(z0, z1), q = ground(x, z); if (q.d < 33 || (q.d < 62 && rnd() < .45)) continue; if (noise(x * 1.7, z * 1.7) < -5) continue; const far = Math.abs(T.x[0] - x) < 48 && Math.abs(z - T.z[0]) < 150; if (far) continue; spots.push([x, q.y - .3, z, ran(.8, 1.6), rnd()]); }
     const flat = g => { const q = g.toNonIndexed(); q.computeVertexNormals(); return q; };
-    const kinds = [{ g: [[flat(new THREE.ConeGeometry(3.1, 5.4, 7)), 4.4], [flat(new THREE.ConeGeometry(2.3, 4.6, 7)), 7.4], [flat(new THREE.ConeGeometry(1.4, 3.6, 7)), 10]], c: [0x2f6b3c, 0x28603a, 0x3b7a41] }, { g: [[flat(new THREE.IcosahedronGeometry(3.3, 0)), 6.4], [flat(new THREE.IcosahedronGeometry(2.3, 0)), 8.9]], c: [0x5f9a35, 0x78ab38, 0xe8a32a, 0xe2702a, 0x4f8d38, 0xcf4a2a] }];
-    kinds.forEach((K, ki) => { const L = spots.filter(s => (s[4] < .5 ? 0 : 1) === ki), Q = new THREE.Quaternion(), S = new THREE.Vector3(), V = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0); const put = (geo, m, y, colr, sy = 1) => { const im = new THREE.InstancedMesh(geo, m, L.length); L.forEach((s, i) => { Q.setFromAxisAngle(up, s[4] * 60); S.set(s[3], s[3] * sy, s[3]); V.set(s[0], s[1] + y * s[3], s[2]); M.compose(V, Q, S); im.setMatrixAt(i, M); if (colr) im.setColorAt(i, C(K.c[Math.floor(s[4] * 997) % K.c.length])); }); im.frustumCulled = false; scene.add(im); };
+    const kinds = [{ g: [[flat(new THREE.ConeGeometry(3.1, 5.4, 7)), 4.4], [flat(new THREE.ConeGeometry(2.3, 4.6, 7)), 7.4], [flat(new THREE.ConeGeometry(1.4, 3.6, 7)), 10]], c: [0x2f6b3c, 0x28603a, 0x3b7a41] }, { g: [[flat(new THREE.IcosahedronGeometry(3.3, 0)), 6.4], [flat(new THREE.IcosahedronGeometry(2.3, 0)), 8.9]], c: look.trees }];
+    kinds.forEach((K, ki) => { const L = spots.filter(s => (s[4] < look.pines ? 0 : 1) === ki), Q = new THREE.Quaternion(), S = new THREE.Vector3(), V = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0); const put = (geo, m, y, colr, sy = 1) => { const im = new THREE.InstancedMesh(geo, m, L.length); L.forEach((s, i) => { Q.setFromAxisAngle(up, s[4] * 60); S.set(s[3], s[3] * sy, s[3]); V.set(s[0], s[1] + y * s[3], s[2]); M.compose(V, Q, S); im.setMatrixAt(i, M); if (colr) im.setColorAt(i, C(K.c[Math.floor(s[4] * 997) % K.c.length])); }); im.frustumCulled = false; scene.add(im); };
       for (const [geo, y] of K.g) put(geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), y, true); put(new THREE.CylinderGeometry(.35, .5, 5, 5), lam(0x6b4a2f), 1.8); });
     // a barn and some Wisconsin cows
     const cow = () => { const G = new THREE.Group(), w = lam(0xffffff), b = lam(0x1d1f22); mesh(box(1.1, 1.1, 2.2), w, 0, 1.5, 0, G); mesh(box(1.14, .7, .7), b, 0, 1.7, .3, G); mesh(box(1.12, .5, .5), b, 0, 1.4, -.8, G); mesh(box(.6, .7, .8), w, 0, 2, -1.4, G); mesh(box(.62, .3, .25), lam(0xf0a9a0), 0, 1.8, -1.75, G); for (const [x, z] of [[-.4, -.8], [.4, -.8], [-.4, .8], [.4, .8]]) mesh(box(.25, 1, .25), b, x, .5, z, G); return G; };
     const cows = []; const herd = (s, side) => { for (let i = 0; i < 6; i++) { const p = T.at(s + ran(-22, 22)), d = side * ran(40, 58), x = p.x + Math.cos(p.h) * d, z = p.z + Math.sin(p.h) * d, q = ground(x, z); if (q.d < 36) continue; const c = cow(); c.position.set(x, q.y + (q.d < 34 ? 1.4 : .2), z); c.rotation.y = ran(0, 6); scene.add(c); cows.push(c); } };
-    herd(at('Moraine Sweep').b + 110, -1); herd(at('Kettle Bottoms').a + 190, -1);
-    { const p = T.at(at('Moraine Sweep').b + 60), x = p.x - Math.cos(p.h) * 75, z = p.z - Math.sin(p.h) * 75, y = ground(x, z).y, G = new THREE.Group(); mesh(box(12, 8, 18), lam(0xb5291c), 0, 4, 0, G); const roof = mesh(new THREE.CylinderGeometry(.1, 8.6, 5, 4), lam(0xe9edf0), 0, 10.4, 0, G); roof.rotation.y = Math.PI / 4; roof.scale.z = 1.35; mesh(new THREE.CylinderGeometry(2.6, 2.6, 14, 12), lam(0xd5dce0), 10, 7, -4, G); mesh(new THREE.SphereGeometry(2.6, 12, 6), lam(0x9fb0ba), 10, 14, -4, G); G.position.set(x, y - .5, z); scene.add(G); }
+    for (const [n, m, side] of T.def.cows || []) herd(at(n).a + m, side);
+    if (T.def.barn) { const p = T.at(at(T.def.barn[0]).b + T.def.barn[1] - 30), x = p.x - Math.cos(p.h) * 75, z = p.z - Math.sin(p.h) * 75, y = ground(x, z).y, G = new THREE.Group(); mesh(box(12, 8, 18), lam(0xb5291c), 0, 4, 0, G); const roof = mesh(new THREE.CylinderGeometry(.1, 8.6, 5, 4), lam(0xe9edf0), 0, 10.4, 0, G); roof.rotation.y = Math.PI / 4; roof.scale.z = 1.35; mesh(new THREE.CylinderGeometry(2.6, 2.6, 14, 12), lam(0xd5dce0), 10, 7, -4, G); mesh(new THREE.SphereGeometry(2.6, 12, 6), lam(0x9fb0ba), 10, 14, -4, G); G.position.set(x, y - .5, z); scene.add(G); }
     return { lamps(n, go) { lamps.forEach((l, i) => l.material.color.set(go ? 0x2dff6a : i < n ? 0xff2a1f : 0x3a1512)); }, tick(cam, t) { sky.position.copy(cam.position); clouds.position.set(cam.position.x * .8, 0, cam.position.z * .8); clouds.rotation.y = t * .002; cows.forEach((c, i) => { c.children[3].rotation.x = Math.max(0, Math.sin(t * .6 + i)) * .5; }); } };
   }
   window.World = { build };

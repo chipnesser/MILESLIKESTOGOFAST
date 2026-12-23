@@ -12,7 +12,7 @@
     const ang = (screen.orientation && screen.orientation.angle != null ? screen.orientation.angle : (window.orientation || 0)) * Math.PI / 180;
     const ux = -Math.cos(b) * Math.sin(g), uy = Math.sin(b);             // "up" as the device feels it
     const lean = Math.asin(Math.max(-1, Math.min(1, -(ux * Math.cos(ang) - uy * Math.sin(ang))))) * 180 / Math.PI;
-    const m = Math.max(0, Math.abs(lean) - 2) / 24;
+    const m = Math.max(0, Math.abs(lean) - 2) / 28;
     tilt.value = Math.sign(lean) * Math.min(1, Math.pow(m, 1.15)) * tilt.flip; tilt.seen = Date.now();
   }
   async function enableTilt() { // resolves true if the device is sending tilt

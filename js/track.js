@@ -16,7 +16,7 @@
     const W = 4;
     for (let i = 0; i < n; i++) { let t = 0; for (let w = -W; w <= W; w++) t += raw[(i + w + n) % n]; k[i] = t / (2 * W + 1); }
     let tot = 0; for (const v of k) tot += v * ds;
-    const fix = (2 * Math.PI - tot) / n;
+    const fix = (Math.sign(tot) * 2 * Math.PI - tot) / n; // one full turn, either way round
     // 2. walk along it to get positions; spread any closing error round the lap
     const x = new Float64Array(n), z = new Float64Array(n), h = new Float64Array(n), y = new Float64Array(n);
     let X = 0, Z = 0, H = def.heading * RAD;
