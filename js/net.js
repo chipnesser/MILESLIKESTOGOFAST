@@ -1,7 +1,7 @@
 // Racing friends: talks to the little server in server/. Other cars are guessed forward between updates so they move smoothly.
 (function () {
   // The race server's address. Leave it empty and the Friends button stays hidden.
-  const SERVER = '';
+  const SERVER = 'wss://miles-race.tempestmadison.workers.dev';
   const override = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('server'), BASE = override || SERVER;
   const WORDS = ['FAST', 'ZOOM', 'TURBO', 'BOOST', 'DRIFT', 'PIT', 'LAP', 'GEAR', 'RACE', 'SPEED', 'NITRO', 'KERB', 'APEX', 'FLAG', 'WHEEL', 'MOTOR', 'ROCKET', 'VROOM'];
   let ws = null, offset = 0, bestRtt = 1e9, pinger = null, open = false; const on = {};
