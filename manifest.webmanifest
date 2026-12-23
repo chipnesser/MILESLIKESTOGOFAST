@@ -1,0 +1,1 @@
+{ "name": "Miles Likes to Go Fast", "short_name": "Go Fast", "start_url": "./", "scope": "./", "display": "fullscreen", "background_color": "#e0301e", "theme_color": "#14171b", "icons": [{ "src": "icons/icon-180.png", "sizes": "180x180", "type": "image/png" }, { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }] }
