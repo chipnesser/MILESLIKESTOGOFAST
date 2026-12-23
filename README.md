@@ -21,7 +21,8 @@ Tilt on an iPad needs the game to be on an https web address (GitHub Pages works
 - `js/physics.js` how the car drives. Feel numbers are at the top.
 - `js/coach.js` the part that learns: harder when you drive clean, kinder when you crash
 - `js/car.js` what the car looks like, inside and out
-- `js/world.js` scenery on land, `js/bay.js` scenery on water
+- `js/rivals.js` the other drivers
+- `js/world.js` scenery on land, `js/city.js` streets and buildings, `js/bay.js` scenery on water
 - `js/input.js`, `js/sound.js` controls and car sounds
 - `js/music.js` plays the soundtrack; the notes are in `tools/song.js`
 - `js/game.js` menus, laps, timing, cameras
@@ -29,12 +30,13 @@ Tilt on an iPad needs the game to be on an https web address (GitHub Pages works
 ## Plan
 
 - [x] Pole position at Road America with one car
-- [ ] Race mode with other cars on track
+- [x] Race mode against seven computer drivers
 - [ ] Spy mode with armored cars
 - [ ] Zombie survival mode
 - [x] Laguna Seca and the Nürburgring
 - [x] Oddball: a jet ski lap
-- [ ] More tracks: Sebring, Monaco and others
+- [x] Monaco and Tokyo Nights
+- [ ] More tracks: Sebring and others
 - [ ] Five starter cars, plus unlocks for finishing tracks
 
 Track shapes are simplified. Not affiliated with any track or car maker.

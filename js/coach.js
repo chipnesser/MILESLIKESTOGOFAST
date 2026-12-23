@@ -16,6 +16,8 @@
       else if (crashes === 0) level = Math.min(1, level + .05);
       save();
     },
+    lapNote(crashes) { if (!crashes) mercy *= .6; },
+    result(place, of) { level = Math.max(0, Math.min(1, level + (place === 1 ? .13 : place <= 3 ? .05 : place > of - 3 ? -.12 : -.03))); save(); },
     poleFactor() { return 1.30 - level * .32; } // times the perfect lap
   };
 })();
