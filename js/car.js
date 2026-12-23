@@ -11,27 +11,27 @@
     cap(rings[0], false); cap(rings[rings.length - 1], true);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g;
   }
-  // [z, half width, floor, shoulder height, top height]; the nose points to -z
-  const body = [[-2.12, .72, .34, .5, .56], [-1.95, .88, .22, .58, .68], [-1.35, .97, .18, .68, .82], [-.6, .95, .17, .72, .9], [.5, .96, .17, .76, .94], [1.35, 1.0, .18, .8, .98], [1.95, .92, .24, .8, .97], [2.1, .8, .4, .76, .9]]
-    .map(([z, w, f, s, t]) => [[-w, f, z], [-w, s, z], [-w * .8, t, z], [w * .8, t, z], [w, s, z], [w, f, z]]);
-  const cabin = [[-.78, .7, .86, .88], [-.1, .74, .9, 1.27], [.45, .72, .9, 1.3], [1.45, .66, .92, 1.0]].map(([z, w, b, t]) => [[-w, b, z], [-w * .78, t, z], [w * .78, t, z], [w, b, z]]);
-  function exterior(color, ghost) {
-    const G = new THREE.Group(), paint = ghost ? new THREE.MeshBasicMaterial({ color: 0x35d6ff, transparent: true, opacity: .42, depthWrite: false }) : lam(color, { side: THREE.DoubleSide });
-    const dark = ghost ? paint : lam(0x15181d), glass = ghost ? paint : lam(0x26343f, { side: THREE.DoubleSide, emissive: 0x0b1a26 }), lit = c => ghost ? paint : new THREE.MeshBasicMaterial({ color: c });
-    mesh(skin(body), paint, 0, 0, 0, G); mesh(skin(cabin), glass, 0, 0, 0, G);
-    mesh(box(1.12, .035, .62), paint, 0, 1.3, .2, G);
+  const ringB = ([z, w, f, s, t]) => [[-w, f, z], [-w, s, z], [-w * .8, t, z], [w * .8, t, z], [w, s, z], [w, f, z]], ringC = ([z, w, b, t]) => [[-w, b, z], [-w * .78, t, z], [w * .78, t, z], [w, b, z]];
+  function exterior(spec, ghost, tint) {
+    const G = new THREE.Group(), paint = ghost ? new THREE.MeshBasicMaterial({ color: 0x35d6ff, transparent: true, opacity: .42, depthWrite: false }) : lam(tint == null ? spec.color : tint, { side: THREE.DoubleSide });
+    const dark = ghost ? paint : lam(0x15181d), glass = ghost ? paint : lam(0x26343f, { side: THREE.DoubleSide, emissive: 0x0b1a26 }), lit = c => ghost ? paint : new THREE.MeshBasicMaterial({ color: c }), B = spec.body, nose = B[0], tail = B[B.length - 1];
+    mesh(skin(B.map(ringB)), paint, 0, 0, 0, G);
+    if (spec.cabin) { const K = spec.cabin, roof = Math.max(...K.map(k => k[3])), top = K.filter(k => k[3] > roof - .06), z0 = top[0][0], z1 = top[top.length - 1][0]; mesh(skin(K.map(ringC)), glass, 0, 0, 0, G); mesh(box(top[0][1] * 1.52, .035, Math.max(.5, z1 - z0 + .1)), paint, 0, roof + .01, (z0 + z1) / 2, G); }
+    if (spec.open) { const w = mesh(box(1.42, .42, .04), glass, 0, 1.1, -.55, G); w.rotation.x = -.55; mesh(box(1.3, .06, 1.5), dark, 0, .95, .25, G); for (const s of [-1, 1]) { mesh(box(.46, .5, .16), lam(0xb58a5c), s * .36, 1.12, .5, G); mesh(box(.26, .16, .1), lam(0xb58a5c), s * .36, 1.42, .52, G); } mesh(box(1.35, .16, .4), dark, 0, 1.02, 1.1, G); }
     if (!ghost) {
-      mesh(box(1.0, .2, .06), dark, 0, .42, -2.1, G); mesh(box(1.5, .1, .08), dark, 0, .25, -2.0, G); mesh(box(1.5, .16, .1), dark, 0, .36, 2.04, G);
-      for (const s of [-1, 1]) { mesh(box(.36, .07, .1), lit(0xfff6d8), s * .6, .6, -2.0, G).rotation.y = -s * .3; mesh(box(.2, .1, .3), paint, s * 1.02, .98, -.45, G); mesh(box(.5, .07, .06), lit(0xff2a1f), s * .5, .84, 2.09, G); mesh(new THREE.CylinderGeometry(.07, .07, .14, 8), lam(0x9aa3ab), s * .5, .32, 2.1, G).rotation.x = Math.PI / 2; }
-      mesh(box(.9, .02, .05), lit(0xff2a1f), 0, .84, 2.1, G);
+      mesh(box(nose[1] * 1.35, .16, .06), dark, 0, (nose[2] + nose[3]) / 2, nose[0] - .01, G); mesh(box(1.5, .1, .08), dark, 0, .25, B[1][0] - .04, G); mesh(box(tail[1] * 1.8, .16, .1), dark, 0, tail[2] + .02, tail[0] - .06, G);
+      for (const s of [-1, 1]) { mesh(box(.34, .08, .1), lit(0xfff6d8), s * B[1][1] * .68, B[1][3] + .02, B[1][0] - .05, G).rotation.y = -s * .3; mesh(box(.2, .1, .26), paint, s * (B[3][1] + .07), B[3][4] + .06, -.45, G); mesh(box(tail[1] * .6, .07, .06), lit(0xff2a1f), s * tail[1] * .62, tail[3] + .02, tail[0] - .01, G); mesh(new THREE.CylinderGeometry(.07, .07, .14, 8), lam(0x9aa3ab), s * .5, .32, tail[0], G).rotation.x = Math.PI / 2; }
     }
-    mesh(box(1.5, .04, .24), ghost ? paint : dark, 0, 1.1, 1.92, G); for (const s of [-1, 1]) mesh(box(.05, .14, .16), dark, s * .55, 1.02, 1.92, G);
-    const wheels = [], tyre = new THREE.CylinderGeometry(.35, .35, .27, 14), rim = new THREE.CylinderGeometry(.23, .23, .28, 5);
-    for (const [x, z] of [[-.86, -1.32], [.86, -1.32], [-.88, 1.3], [.88, 1.3]]) { const w = new THREE.Group(); w.position.set(x, .35, z); const spin = new THREE.Group(); w.add(spin); mesh(tyre, dark, 0, 0, 0, spin).rotation.z = Math.PI / 2; if (!ghost) mesh(rim, lam(0xc9d0d6), 0, 0, 0, spin).rotation.z = Math.PI / 2; G.add(w); wheels.push({ w, spin, front: z < 0 }); }
+    if (spec.wing) { mesh(box(1.5, .04, .24), dark, 0, 1.1, 1.92, G); for (const s of [-1, 1]) mesh(box(.05, .14, .16), dark, s * .55, 1.02, 1.92, G); }
+    if (spec.rally) { mesh(box(1.3, .05, .3), paint, 0, 1.5, 1.5, G); mesh(box(.9, .1, .12), dark, 0, 1.52, -.12, G); if (!ghost) for (const x of [-.32, 0, .32]) mesh(box(.2, .13, .05), lit(0xfff6d8), x, 1.53, -.19, G); for (const s of [-1, 1]) mesh(box(.3, .3, .03), dark, s * .84, .26, 1.72, G); }
+    const wheels = [], r = spec.rally ? .38 : .35, tyre = new THREE.CylinderGeometry(r, r, .27, 14), rim = new THREE.CylinderGeometry(r * .66, r * .66, .28, spec.open || spec.rally ? 6 : 5), wx = B[2][1] - .1;
+    for (const [x, z] of [[-wx, -1.3], [wx, -1.3], [-wx, 1.3], [wx, 1.3]]) { const w = new THREE.Group(); w.position.set(x, r, z); const spin = new THREE.Group(); w.add(spin); mesh(tyre, dark, 0, 0, 0, spin).rotation.z = Math.PI / 2; if (!ghost) mesh(rim, lam(0xc9d0d6), 0, 0, 0, spin).rotation.z = Math.PI / 2; G.add(w); wheels.push({ w, spin, front: z < 0 }); }
     if (!ghost) { const sh = mesh(new THREE.PlaneGeometry(2.7, 5), new THREE.MeshBasicMaterial({ color: 0x0a1218, transparent: true, opacity: .4, depthWrite: false }), .3, .07, .1, G); sh.rotation.x = -Math.PI / 2; }
-    G.userData = { wheels, paint, roll(d, steer) { for (const q of wheels) { q.spin.rotation.x -= d / .35; if (q.front) q.w.rotation.y = -steer * .4; } } };
+    G.userData = { wheels, paint, roll(d, steer) { for (const q of wheels) { q.spin.rotation.x -= d / r; if (q.front) q.w.rotation.y = -steer * .4; } } };
     return G;
   }
+  // a side-on outline for the menu buttons
+  function outline(spec) { const X = z => ((z + 2.4) * 20).toFixed(1), Y = y => (34 - y * 20).toFixed(1), top = []; const B = spec.body, K = spec.cabin; for (const b of B) if (!K || b[0] < K[0][0] || b[0] > K[K.length - 1][0]) top.push([b[0], b[4]]); if (K) for (const k of K) top.push([k[0], k[3]]); else { top.push([-.7, .94], [-.42, 1.32], [-.4, .96], [.42, .96], [.5, 1.42], [.6, .96]); } top.sort((a, b) => a[0] - b[0]); const lo = [...B].reverse().map(b => [b[0], b[2]]); const w = z => `M${X(z - .4)} ${Y(.36)}a8 8 0 1 0 16 0a8 8 0 1 0-16 0`; return 'M' + [...top, ...lo].map(p => X(p[0]) + ' ' + Y(p[1])).join('L') + 'Z' + w(-1.3) + w(1.3); }
   // spy kit: plates, bull bar and twin blasters. Added once, shown only in spy mode.
   function armor(G, inside) {
     const K = new THREE.Group(), steel = lam(0x4a525a), dark = lam(0x15181d), glow = new THREE.MeshBasicMaterial({ color: 0x35f0ff }); G.add(K);
@@ -52,7 +52,7 @@
     mesh(box(.44, .2, .05), black, 0, -.31, -.68, G); const scr = mesh(new THREE.PlaneGeometry(.41, .171), new THREE.MeshBasicMaterial({ map: tex }), 0, -.31, -.65, G);
     // pillars, roof and mirror
     const bar = (a, b, w, m) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), q = mesh(box(w, A.distanceTo(B), w * .8), m, 0, 0, 0, G); q.position.copy(A).add(B).multiplyScalar(.5); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); return q; };
-    bar([-.8, -.45, -.8], [-.56, .42, -.42], .06, dark); bar([1.52, -.45, -.8], [1.28, .42, -.42], .06, dark); bar([-.6, .415, -.45], [1.32, .415, -.45], .07, dark);
+    const lid = []; bar([-.8, -.45, -.8], [-.56, .42, -.42], .06, dark); bar([1.52, -.45, -.8], [1.28, .42, -.42], .06, dark); lid.push(bar([-.6, .415, -.45], [1.32, .415, -.45], .07, dark));
     mesh(box(.25, .075, .03), black, .22, .3, -.55, G); mesh(box(.23, .055, .005), lam(0x8fb6cc, { emissive: 0x2c4a5a }), .22, .3, -.533, G);
     // steering wheel and gloves
     const col = new THREE.Group(); col.position.set(0, -.525, -.5); col.rotation.x = -.32; G.add(col); const W = new THREE.Group(); col.add(W);
@@ -64,7 +64,7 @@
       for (let i = 0; i < 24; i++) { const on = i / 24 < r; g.fillStyle = i > 20 ? (on ? '#ff3b2f' : '#451512') : on ? '#fff' : '#26303a'; g.fillRect(12 + i * 15, 12, 11, 22); }
       g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '900 96px "Barlow Condensed",Arial Narrow,sans-serif'; g.fillText(mph, 180, 128); g.font = '700 26px "Barlow Condensed",Arial Narrow,sans-serif'; g.fillStyle = '#8fa1b0'; g.fillText('mph', 288, 126); g.fillStyle = '#ffd21f'; g.font = '900 64px "Barlow Condensed",Arial Narrow,sans-serif'; g.fillText(gear, 50, 118); tex.needsUpdate = true;
     }
-    G.userData = { W, dial, paint }; return G;
+    G.userData = { W, dial, paint, lid }; return G;
   }
   // --- jet ski
   function skiBody(color, ghost) {
@@ -88,5 +88,5 @@
     function dial(mph, r) { g.fillStyle = '#12061f'; g.fillRect(0, 0, 384, 160); for (let i = 0; i < 24; i++) { g.fillStyle = i / 24 < r ? `hsl(${330 - i * 6} 100% 62%)` : '#33204a'; g.fillRect(12 + i * 15, 12, 11, 22); } g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '900 96px "Barlow Condensed",Arial Narrow,sans-serif'; g.fillText(mph, 180, 128); g.font = '700 26px "Barlow Condensed",Arial Narrow,sans-serif'; g.fillStyle = '#ff9bd0'; g.fillText('mph', 288, 126); tex.needsUpdate = true; }
     G.userData = { W: bar, bars: true, dial, paint }; return G;
   }
-  window.CarModel = { armor, skiBody, skiSeat, exterior, cockpit, skin, lam, mesh, box };
+  window.CarModel = { outline, armor, skiBody, skiSeat, exterior, cockpit, skin, lam, mesh, box };
 })();

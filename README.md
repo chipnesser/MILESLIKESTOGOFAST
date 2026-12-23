@@ -8,6 +8,7 @@ A first-person racing game that runs in a web browser. Designed by Miles.
 |---|---|---|
 | Gas / brake | Up / Down | Pedals on screen |
 | Steer | Left / Right | Arrows on screen, or tilt |
+| Gas and brake by tilting | | Set Tilt to "steer + gas", then tip the top away or toward you |
 | Change view | C | Camera button |
 | Pause / reset | P / R | Pause button |
 | Music / car sounds | M / N | Pause button |
@@ -20,7 +21,8 @@ Tilt on an iPad needs the game to be on an https web address (GitHub Pages works
 - `js/track.js` turns track data into a road
 - `js/physics.js` how the car drives. Feel numbers are at the top.
 - `js/coach.js` the part that learns: harder when you drive clean, kinder when you crash
-- `js/car.js` what the car looks like, inside and out
+- `js/garage-cars.js` the six cars and how each one drives
+- `js/car.js` builds the cars from those numbers
 - `js/rivals.js` the other drivers
 - `js/world.js` scenery on land, `js/city.js` streets and buildings, `js/bay.js` scenery on water
 - `js/input.js`, `js/sound.js` controls and car sounds

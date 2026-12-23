@@ -4,6 +4,7 @@
   // a jet ski: slower, driftier, floaty, and it has no real brakes
   const SKI = { top: 42, push: 9, brake: 11, grip: 15, windOn: 3, windOff: 4.5, reverse: 4, tightest: 8, drift: 3.2, wide: 5, water: true };
   const RIDES = { car: CAR, jetski: SKI }, rideOf = T => RIDES[T.def.ride] || CAR;
+  let tune = {}; // the player's chosen car, from garage-cars.js
   const wrap = Track.wrap;
   const accelAt = (v, R = CAR) => Math.max(0, R.push * (1 - (v / R.top) ** 2)) + .05;
   function spawn(T, s) {
@@ -12,12 +13,12 @@
   }
   // input: {steer -1..1, gas 0..1, brake 0..1}; help: 0..1 from the adaptive coach
   function step(c, T, input, help, pace, dt) {
-    const CAR = rideOf(T), wet = CAR.water, air = c.up > .05;
+    const base = rideOf(T), wet = base.water, CAR = wet ? base : Object.assign({}, base, { top: base.top * (tune.top || 1), push: base.push * (tune.push || 1), grip: base.grip * (tune.grip || 1), brake: base.brake * (tune.brake || 1) }), mud = wet ? 0 : tune.mud || 0, air = c.up > .05;
     // the wheel winds on slowly and springs back quickly, and slower still at speed, so a tap is a nudge
     const winding = input.steer * c.steer >= 0 && Math.abs(input.steer) > Math.abs(c.steer), rate = winding ? CAR.windOn / (1 + Math.max(0, c.v - 15) * .022) : CAR.windOff;
     c.steer += Math.max(-dt * rate, Math.min(dt * rate, input.steer - c.steer));
     const grass = Math.abs(c.d) > T.hw + (CAR.wide || 1.2); c.grass = grass;
-    const grip = CAR.grip * c.gripUp * (1 + help * .4) * (grass ? .5 : 1);
+    const grip = CAR.grip * c.gripUp * (1 + help * .4) * (grass ? .5 + mud * .3 : 1);
     const here = T.at(c.s);
     let gas = input.gas, brake = input.brake;
     // helper: eases off for you when you are far too fast for the next corner
@@ -27,12 +28,12 @@
       if (c.v > pace.v[vi] * (1.32 - help * .3) && ahead) { gas = 0; brake = Math.max(brake, .35 + help * .4); c.helping = true; }
     }
     let a = 0;
-    if (gas) a += accelAt(c.v / c.boost, CAR) * c.boost * gas * (grass ? .4 : 1) * (air ? .2 : 1);
+    if (gas) a += Math.max(gas < 1 ? -2 : 0, accelAt(c.v / (c.boost * (.45 + .55 * gas)), CAR)) * c.boost * gas * (grass ? .4 + mud * .45 : 1) * (air ? .2 : 1);
     if (brake) a -= c.v > .5 ? CAR.brake * brake * (grass ? .6 : 1) : (gas ? 0 : 5);
     if (!gas && !brake) a -= Math.sign(c.v) * 2.2;
     a -= c.v * Math.abs(c.v) * .0004 + here.slope * 6;
     a -= Math.abs(c.steer) * Math.min(1, c.v / 30) * 2.5;
-    if (grass && c.v > 13) a -= (c.v - 13) * (wet ? .7 : 1.5);
+    if (grass && c.v > 13) a -= (c.v - 13) * (wet ? .7 : 1.5 * (1 - mud));
     const was = c.v; c.v += a * dt;
     if (!gas && !brake && was * c.v <= 0) c.v = 0;
     c.v = Math.max(-CAR.reverse, Math.min(CAR.top * c.boost, c.v));
@@ -74,5 +75,5 @@
     }
     c.y = T.at(c.s).y;
   }
-  window.Physics = { CAR, SKI, rideOf, spawn, step, accelAt, pace: T => { const R = rideOf(T); return T.pace(R.grip * .88, R.brake * .72, v => accelAt(v, R), R.top - 1); } };
+  window.Physics = { setCar(d) { tune = d || {}; }, CAR, SKI, rideOf, spawn, step, accelAt, pace: T => { const R = rideOf(T); return T.pace(R.grip * .88, R.brake * .72, v => accelAt(v, R), R.top - 1); } };
 })();
