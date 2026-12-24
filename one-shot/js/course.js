@@ -22,11 +22,12 @@
       if (jumps.length === 6) { // halfway: a ledge with the second bike waiting at the edge, and a steep drop below it
         line(12, SLOPE); arc(SLOPE, -.02, 12); line(11, -.02); swap = { x, y, from: x - 12, stop: x - 2.6, bike: x - 1.15 }; to(x + .12, y - 3.3); line(17, -.47); arc(-.47, SLOPE, 20); line(8, SLOPE); }
     }
-    line(60, SLOPE); const L = x, n = Math.floor(L / DX), h = new Float64Array(n + 1); let j = 0; for (let i = 0; i <= n; i++) { const q = i * DX; while (j < P.length - 2 && P[j + 1][0] < q) j++; const A = P[j], B = P[j + 1]; h[i] = A[1] + (B[1] - A[1]) * Math.max(0, Math.min(1, (q - A[0]) / (B[0] - A[0] || 1))); }
+    // the end of the ridge: a flat bluff, then nothing but air and ocean
+    line(20, SLOPE); arc(SLOPE, .015, 22); line(17, .015); const finish = { x, y, from: x - 19, stop: x - 2.4 }; to(x + .5, y - 5); to(x + 2.5, y - 17); to(x + 9, y - 36); line(34, -.22); const L = x, n = Math.floor(L / DX), h = new Float64Array(n + 1); let j = 0; for (let i = 0; i <= n; i++) { const q = i * DX; while (j < P.length - 2 && P[j + 1][0] < q) j++; const A = P[j], B = P[j + 1]; h[i] = A[1] + (B[1] - A[1]) * Math.max(0, Math.min(1, (q - A[0]) / (B[0] - A[0] || 1))); }
     // the natural hillside under the dirt: never above the trail
     const lo = new Float64Array(n + 1), base = new Float64Array(n + 1), W = 44; for (let i = 0; i <= n; i++) { let m = 1e9; for (let k = -W; k <= W; k += 2) m = Math.min(m, h[Math.max(0, Math.min(n, i + k))]); lo[i] = m; } for (let i = 0; i <= n; i++) { let t = 0, c = 0; for (let k = -W; k <= W; k += 2) { t += lo[Math.max(0, Math.min(n, i + k))]; c++; } base[i] = Math.min(h[i], t / c); }
     const at = arr => q => { const f = Math.max(0, Math.min(n - 1.001, q / DX)), i = Math.floor(f); return arr[i] + (arr[i + 1] - arr[i]) * (f - i); }, H = at(h);
-    return { L, bend, turn, swap, end: L - 34, jumps, h: H, base: at(base), slope: q => Math.atan2(H(q + .3) - H(q - .3), .6), G };
+    return { L, finish, bend, turn, swap, end: finish.stop, jumps, h: H, base: at(base), slope: q => Math.atan2(H(q + .3) - H(q - .3), .6), G };
   }
   window.Course = { build, POP };
 })();

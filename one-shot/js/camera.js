@@ -12,13 +12,17 @@
     ['swap', 0, 200, 9, 10], ['swap', .38, 232, 20, 11.5], ['swap', .72, 292, 27, 13], ['swap', 1, 330, 14, 11.5], ['swap', 1.6, 352, 6, 12],
     // act two: from his right, with the sun going down behind him
     [6, 'in', 338, 18, 12], [6, 'air', 304, 40, 15], [7, 'in', 336, 10, 11.5], [7, 'air', 386, 5, 12.5], [8, 'in', 352, 24, 13], [8, 'air', 322, 12, 12], [9, 'in', 306, 24, 12.5], [9, 'air', 350, 36, 15.5],
-    [10, 'in', 372, 7, 11], [10, 'air', 408, 15, 13], [11, 'in', 322, 15, 13], [11, 'air', 384, 3, 16], [11, 'out', 352, 20, 14], ['end', 0, 330, 28, 19]
+    [10, 'in', 372, 7, 11], [10, 'air', 408, 15, 13], [11, 'in', 322, 15, 13], [11, 'air', 384, 3, 16], [11, 'out', 350, 16, 13],
+    // the ending: in close for the skid, then drifting back until he's a small shape against the sun
+    ['fin', 0, 340, 9, 10.5], ['fin', 1, 337, 5, 8.5], ['fin', 2, 335, 6, 13], ['fin', 3.6, 333, 9, 30]
   ];
+  // the camera keeps moving after he has stopped, so the ending is timed: 1 is the moment he stops
+  const at = (K, u) => u <= 1 ? K.finish.from + (K.finish.stop - K.finish.from) * u : K.finish.stop + (u - 1) * 14;
   function create(K) {
-    const keys = MOVES.map(([j, w, a, e, r]) => { const J = K.jumps[j], x = j === 'swap' ? K.swap.from + (K.swap.x - K.swap.from) * w : j === 'end' ? K.end + 10 : w === 'start' ? 0 : w === 'in' ? J.x - 6 : w === 'air' ? J.x + (J.last - J.x) * .5 : J.last + 6; return [x, a, e, r]; }), n = keys.length;
+    const keys = MOVES.map(([j, w, a, e, r]) => { const J = K.jumps[j], x = j === 'swap' ? K.swap.from + (K.swap.x - K.swap.from) * w : j === 'fin' ? at(K, w) : w === 'start' ? 0 : w === 'in' ? J.x - 6 : w === 'air' ? J.x + (J.last - J.x) * .5 : J.last + 6; return [x, a, e, r]; }), n = keys.length;
     // a smooth curve through the moments that never overshoots
     const slope = c => { const d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((keys[i + 1][c] - keys[i][c]) / (keys[i + 1][0] - keys[i][0])); for (let i = 0; i < n; i++) m.push(i === 0 || i === n - 1 || d[i - 1] * d[i] <= 0 ? 0 : 2 / (1 / d[i - 1] + 1 / d[i])); return m; }, S = [0, slope(1), slope(2), slope(3)];
     return x => { let i = 0; while (i < n - 2 && keys[i + 1][0] < x) i++; const A = keys[i], B = keys[i + 1], h = B[0] - A[0], t = Math.max(0, Math.min(1, (x - A[0]) / h)), q = t * t, u = q * t; return [1, 2, 3].map(c => (2 * u - 3 * q + 1) * A[c] + (u - 2 * q + t) * h * S[c][i] + (3 * q - 2 * u) * B[c] + (u - q) * h * S[c][i + 1]); };
   }
-  window.Shots = { create, MOVES };
+  window.Shots = { at, create, MOVES };
 })();

@@ -13,13 +13,13 @@
     if (!R.air) {
       R.tapped = inp.hold && !R.held ? 0 : R.tapped + dt; const X = C.swap; if (!R.bike && !R.swap && R.x >= X.from) { R.swap = { t: 0, phase: 'roll', u: 0 }; ev.push(['slow']); }
       if (R.swap) { change(R, X, inp, dt, ev); return ev; }
+      if (R.final || R.x >= C.finish.from) { finale(R, C.finish, dt, ev); return ev; }
       const top = J ? J.v : 9, down = !!inp.hold; R.v += (top * (down && J ? 1.3 : .9) - R.v) * Math.min(1, dt * (down ? .95 : 2)); // tucked: faster and faster R.crouch += ((down ? 1 : 0) - R.crouch) * Math.min(1, dt * 12);
       if (down) { R.wasHeld += dt; R.rel = 0; } else if (R.held) { R.rel = 1e-6; R.charge = legs(R.wasHeld); R.wasHeld = 0; } else if (R.rel) R.rel += dt; R.held = down;
       const a = C.slope(R.x); R.x += Math.cos(a) * R.v * dt; R.y = C.h(R.x); R.pitch += wrap(a - R.pitch) * Math.min(1, dt * 22); R.w = 0;
       if (J && R.x >= J.x) { // off the lip: let go just before it for the biggest pop
         const late = R.held ? .5 : R.rel || 9, snap = Math.max(0, Math.min(1, 1 - (late - .05) / .4)), lift = snap * (R.held ? .3 : R.charge || 0), q = lift > .86 ? 3 : lift > .5 ? 2 : lift > .1 ? 1 : 0, V = Math.max(J.v * .9, Math.min(J.v * 1.27, R.v)); R.tired = R.held ? R.wasHeld > 1.4 : R.charge < .6 && R.rel > 0 && R.rel < 1; R.lift = lift; R.air = true; R.airT = 0; R.vx = V * Math.cos(J.a); R.vy = V * Math.sin(J.a) + lift * Course.POP; R.y = J.y; R.x = J.x; R.pitch = J.a; R.did = []; R.trick = null; R.popped = q; R.held = false; R.rel = 0; R.wasHeld = 0; ev.push(['pop', q, J]);
       }
-      if (R.x >= C.end) { R.over = 'wrap'; ev.push(['wrap']); }
       return ev;
     }
     R.airT += dt; R.crouch *= 1 - Math.min(1, dt * 6); R.vy -= C.G * dt; R.x += R.vx * dt; R.y += R.vy * dt; const path = Math.atan2(R.vy, R.vx), goal = R.vy > 0 ? path * .9 : path * .9 + (J.phi - path * .9) * Math.min(1, -R.vy / 7), err = wrap(goal - R.pitch);
@@ -30,6 +30,13 @@
     return ev;
   }
   // the bike swap: roll to a stop on the ledge, step across, run the new bike off the edge and climb on in midair
+  // the ending: a long skid to the edge of the bluff, then time to look at the view
+  const SKID = 2.1, LINGER = 8.2;
+  function finale(R, F, dt, ev) {
+    if (!R.final) { R.final = { t: 0, yaw: 0, u: 0, v0: R.v }; ev.push(['finale']); } const S = R.final, C = R.C; S.t += dt; R.crouch *= 1 - Math.min(1, dt * 4); const q = Math.min(1, S.t / SKID), pow = Math.max(1.6, S.v0 * SKID / (F.stop - F.from)); R.x = F.from + (F.stop - F.from) * (1 - (1 - q) ** pow); R.v = (F.stop - F.from) * pow / SKID * (1 - q) ** (pow - 1); R.y = C.h(R.x); R.pitch += wrap(C.slope(Math.min(R.x, F.x - 1)) - R.pitch) * Math.min(1, dt * 12);
+    const y = Math.max(0, Math.min(1, (q - .3) / .6)); S.yaw = y * y * (3 - 2 * y) * .5; S.u = q < 1 ? q : 1 + (S.t - SKID) / 3; S.rest = Math.max(0, Math.min(1, (S.t - SKID + .25) / .6));
+    if (q >= 1 && !S.done) { S.done = true; ev.push(['stopped']); } if (S.t > SKID + LINGER) { R.over = 'wrap'; ev.push(['wrap']); }
+  }
   const ROLL = 1.55, STEP = 1.25, RUN = .5;
   function change(R, X, inp, dt, ev) {
     const S = R.swap, C = R.C; S.t += dt; R.held = !!inp.hold; const e = q => q * q * (3 - 2 * q); R.crouch *= 1 - Math.min(1, dt * 5); S.u = Math.min(1, S.t / (ROLL + STEP + RUN));
