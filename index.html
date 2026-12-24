@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Go Fast"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"></head><body>
 <title>Miles Likes to Go Fast</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=2598d991">
+<link rel="stylesheet" href="css/style.css?v=1c3590db">
 <canvas id="view" aria-label="The race track"></canvas>
 <div id="load">Warming up the tyres…</div>
 <div id="nogl" hidden>This browser can't show 3D. Try Safari or Chrome.</div>
@@ -22,7 +22,7 @@
 </main>
 
 <section id="hud" hidden>
-  <div class="tl"><div class="cell">Place<b id="pos">–</b></div><div class="cell">Lap<b id="lap">1/3</b></div><div class="cell now">Time<b id="time">0:00.00</b></div><div class="cell opt">Your best<b id="best"></b></div><div class="cell pole"><span id="polek">Pole</span><b id="polet"></b></div></div>
+  <div class="tl"><div class="cell">Place<b id="pos">–</b></div><div class="cell"><span id="lapk">Lap</span><b id="lap">1/3</b></div><div class="cell now">Time<b id="time">0:00.00</b></div><div class="cell opt">Your best<b id="best"></b></div><div class="cell pole"><span id="polek">Pole</span><b id="polet"></b></div></div>
   <div id="gap" hidden></div>
   <div class="tr"><button id="fbtn" class="sq fs" type="button" aria-label="Full screen" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button><button id="vbtn" class="sq" type="button" aria-label="Change view"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 7h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button id="pbtn" class="sq" type="button" aria-label="Pause"><svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor"><path d="M4 2h5v18H4zM13 2h5v18h-5z"/></svg></button></div>
   <svg id="map" aria-hidden="true"><path fill="none" stroke="#14171b" stroke-width="42" stroke-linejoin="round"/><path fill="none" stroke="#fff" stroke-width="20" stroke-linejoin="round"/><g id="dots"></g><circle id="dgh" r="24" fill="#35d6ff"/><circle id="dme" r="30" fill="#e0301e" stroke="#fff" stroke-width="8"/></svg>
@@ -38,33 +38,35 @@
 <section id="done" class="panel" hidden><div><div class="l"><h2 id="dh"></h2><p id="dp"></p><p id="dl"></p><div class="row"><button id="again" class="main" type="button">Go again</button><button id="gopen" type="button" hidden>Garage</button><button id="home" type="button">Main menu</button></div></div><ol id="db"></ol></div></section>
 <section id="lobby" class="panel" hidden><div><h2>Race friends</h2>
   <div id="lin"><label for="lname">Your name</label><input id="lname" maxlength="12" autocomplete="off" placeholder="First name or nickname"><button id="lmake" type="button">Start a new race</button><label for="lcode">Got a code?</label><div class="join"><input id="lcode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TURBO123"><button id="ljoin" type="button">Join</button></div></div>
-  <div id="lroom" hidden><div class="code"><span>Race code</span><b id="lcodeshow"></b><button id="lcopy" type="button">Copy link</button></div><ul id="lplayers"></ul><div id="lmode" hidden><button type="button" data-m="race">Race</button><button type="button" data-m="spy">Spy battle</button></div><div id="lpaints" role="group" aria-label="Your car colour"></div><button id="lstart" class="main" type="button">Start the race</button><p id="lwait"></p><div id="ltracks"></div><button id="lboost" type="button"></button></div>
+  <div id="lroom" hidden><div class="code"><span>Race code</span><b id="lcodeshow"></b><button id="lcopy" type="button">Copy link</button></div><ul id="lplayers"></ul><div id="lmode" hidden><button type="button" data-m="race">Race</button><button type="button" data-m="spy">Spy battle</button><button type="button" data-m="dash">Cannonball</button></div><div id="lpaints" role="group" aria-label="Your car colour"></div><button id="lstart" class="main" type="button">Start the race</button><p id="lwait"></p><div id="ltracks"></div><button id="lboost" type="button"></button></div>
   <p id="lmsg" role="status"></p><button id="lback" type="button">Main menu</button></div></section>
 <section id="homescreen" class="panel" hidden><div><h2>Go full screen</h2><p>iPhones only allow this for games on your Home Screen. It takes about ten seconds:</p><ol><li>Tap the <b>Share</b> button in Safari (the square with an arrow).</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>Go Fast</b> from your Home Screen.</li></ol><button id="hsok" type="button">Got it</button></div></section>
 <section id="garage" class="panel" hidden><div><h2>Garage</h2><p class="purse"><b id="intel">0</b> intel to spend. Earn more in spy races.</p><ul id="parts"></ul><button id="gback" type="button">Done</button></div></section>
 <div id="confetti" hidden></div>
 
 <script src="vendor/three.min.js"></script>
-<script src="js/tracks/road-america.js?v=2598d991"></script>
-<script src="js/tracks/laguna-seca.js?v=2598d991"></script>
-<script src="js/tracks/nurburgring.js?v=2598d991"></script>
-<script src="js/tracks/monaco.js?v=2598d991"></script>
-<script src="js/tracks/tokyo.js?v=2598d991"></script>
-<script src="js/tracks/jet-ski-bay.js?v=2598d991"></script>
-<script src="js/track.js?v=2598d991"></script>
-<script src="js/physics.js?v=2598d991"></script>
-<script src="js/coach.js?v=2598d991"></script>
-<script src="js/input.js?v=2598d991"></script>
-<script src="js/buzz.js?v=2598d991"></script>
-<script src="js/music.js?v=2598d991"></script>
-<script src="js/sound.js?v=2598d991"></script>
-<script src="js/garage-cars.js?v=2598d991"></script>
-<script src="js/car.js?v=2598d991"></script>
-<script src="js/city.js?v=2598d991"></script>
-<script src="js/world.js?v=2598d991"></script>
-<script src="js/bay.js?v=2598d991"></script>
-<script src="js/rivals.js?v=2598d991"></script>
-<script src="js/spy.js?v=2598d991"></script>
-<script src="js/net.js?v=2598d991"></script>
-<script src="js/game.js?v=2598d991"></script>
+<script src="js/tracks/road-america.js?v=1c3590db"></script>
+<script src="js/tracks/laguna-seca.js?v=1c3590db"></script>
+<script src="js/tracks/nurburgring.js?v=1c3590db"></script>
+<script src="js/tracks/monaco.js?v=1c3590db"></script>
+<script src="js/tracks/tokyo.js?v=1c3590db"></script>
+<script src="js/tracks/jet-ski-bay.js?v=1c3590db"></script>
+<script src="js/tracks/glenwood.js?v=1c3590db"></script>
+<script src="js/track.js?v=1c3590db"></script>
+<script src="js/physics.js?v=1c3590db"></script>
+<script src="js/coach.js?v=1c3590db"></script>
+<script src="js/input.js?v=1c3590db"></script>
+<script src="js/buzz.js?v=1c3590db"></script>
+<script src="js/music.js?v=1c3590db"></script>
+<script src="js/sound.js?v=1c3590db"></script>
+<script src="js/garage-cars.js?v=1c3590db"></script>
+<script src="js/car.js?v=1c3590db"></script>
+<script src="js/city.js?v=1c3590db"></script>
+<script src="js/canyon.js?v=1c3590db"></script>
+<script src="js/world.js?v=1c3590db"></script>
+<script src="js/bay.js?v=1c3590db"></script>
+<script src="js/rivals.js?v=1c3590db"></script>
+<script src="js/spy.js?v=1c3590db"></script>
+<script src="js/net.js?v=1c3590db"></script>
+<script src="js/game.js?v=1c3590db"></script>
 </body></html>

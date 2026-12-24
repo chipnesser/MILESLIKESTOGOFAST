@@ -1,6 +1,6 @@
 // The race weekend: menus, laps, cameras, timing. Pole position mode.
 (function () {
-  const $ = id => document.getElementById(id), NAMES = ['roadAmerica', 'lagunaSeca', 'nurburgring', 'monaco', 'tokyo', 'jetSkiBay'];
+  const $ = id => document.getElementById(id), NAMES = ['roadAmerica', 'lagunaSeca', 'nurburgring', 'monaco', 'tokyo', 'jetSkiBay', 'glenwood'];
   let LAPS = 3, T, P, scene, world, guide;
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('mlgf-' + k); localStorage.setItem('mlgf-' + k, v); } catch (e) { return null; } };
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, coarse = matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 1; // true for an iPad with a keyboard attached too
@@ -27,6 +27,8 @@
 
   // --- race mode
   let kind = ['race', 'spy'].includes(store('kind')) ? store('kind') : 'pole', S = null, field = [], gridX = 140, raceT = 0, factor = 1, lastHit = 0; const packs = {}, spare = {};
+  // Cannonball run: friends only, no computer cars, one flat-out blast with a bit more engine
+  const DASH = 1.12, dash = () => !!net && net.dash;
   let net = null; // set while racing friends: { at, boost, grid, sent, sentN, final }
   const spy = () => net ? net.spy : kind === 'spy', race = () => kind !== 'pole' || !!net, myName = () => (store('name') || 'MILES').toUpperCase(), myProg = () => me.travelled - gridX, orderNow = () => 1 + field.filter(a => a.done != null || a.prog > myProg()).length;
   function rivalCars() { const r = T.def.ride || 'car'; if (!packs[r]) packs[r] = Rivals.COLORS.map((c, i) => { const m = r === 'jetski' ? CarModel.skiBody(c) : CarModel.exterior(CARS[(i * 5 + 3) % CARS.length], false, c); m.userData.keep = true; m.userData.last = 0; return m; }); return packs[r]; }
@@ -79,30 +81,30 @@
   const openGarage = from => { drawGarage(); $('garage').hidden = false; $('gback').onclick = () => { $('garage').hidden = true; }; $('gback').focus(); };
   // --- racing friends: the same grid on every screen; the host's device drives the computer cars
   function setNetField(go) {
-    clearField(); const ids = go.grid, bots = 8 - ids.length, r = T.def.ride || 'car', key = 'friends-' + r; let mine = bots; packs[key] = []; const model = (k, i) => { const id = key + k + '-' + (r === 'jetski' ? '' : i); if (!spare[id]) { spare[id] = r === 'jetski' ? CarModel.skiBody(0xffffff) : CarModel.exterior(CARS[i]); spare[id].userData.keep = true; } packs[key].push(spare[id]); return spare[id]; };
+    clearField(); const ids = go.grid, bots = go.mode === 'dash' ? 0 : 8 - ids.length, r = T.def.ride || 'car', key = 'friends-' + r; let mine = bots; packs[key] = []; const model = (k, i) => { const id = key + k + '-' + (r === 'jetski' ? '' : i); if (!spare[id]) { spare[id] = r === 'jetski' ? CarModel.skiBody(0xffffff) : CarModel.exterior(CARS[i]); spare[id].userData.keep = true; } packs[key].push(spare[id]); return spare[id]; };
     field = Rivals.create(T, 99, rivalCars()).slice(0, bots); for (const a of field) a.first = true; let k = 0;
     ids.forEach((id, i) => { const s = bots + i, g = Rivals.slot(s); if (id === Net.id) { mine = s; return; } const p = Net.room.players.find(p => p.id === id); if (!p) return; const m = model(k++, p.paint); m.userData.paint.color.set(PAINTS[p.paint][1]); if (m.userData.tag) m.remove(m.userData.tag); m.add(m.userData.tag = nameTag(p.name.toUpperCase())); field.push({ name: p.name.toUpperCase(), model: m, prog: -g.back, d: g.d, v: 0, done: null, human: true, remote: true, pid: id, first: true, color: PAINTS[p.paint][1] }); });
     const g = Rivals.slot(mine); gridX = g.back; me = Physics.spawn(T, -g.back); me.x += Math.cos(me.h) * g.d; me.z += Math.sin(me.h) * g.d; me.d = g.d; factor = go.factor; field.forEach((a, i) => { scene.add(a.model); addDot(a, a.human ? a.color : Rivals.COLORS[i]); }); drawField(0); return mine + 1;
   }
   function startNet(go) {
     if (NAMES[go.track] && go.track !== chosen) loadTrack(go.track);
-    net = { at: go.at, boost: go.boost, spy: go.mode === 'spy', sent: 0, sentN: 0, final: null, tick: 0 }; best = null; lap = 1; lapT = 0; laps = []; crashes = offs = 0; raceT = 0; shown = ''; $('corner').classList.remove('on'); ghost.visible = false; $('confetti').hidden = true; const from = setNetField(go); if (net.spy) spyStart(); count = (net.at - Net.now()) / 1000; world.lamps(0); show('count'); hud(true); toast('You start P' + from, lapWords() + (net.spy ? '. Grab the crates!' : '. Watch the lights!'), 4200);
+    net = { at: go.at, boost: go.boost, spy: go.mode === 'spy', dash: go.mode === 'dash', sent: 0, sentN: 0, final: null, tick: 0 }; LAPS = net.dash ? 1 : T.def.laps || 3; best = null; lap = 1; lapT = 0; laps = []; crashes = offs = 0; raceT = 0; shown = ''; $('corner').classList.remove('on'); ghost.visible = false; $('confetti').hidden = true; const from = setNetField(go); if (net.spy) spyStart(); count = (net.at - Net.now()) / 1000; world.lamps(0); show('count'); hud(true); if (net.dash) toast('Cannonball run!', 'Flat out. First one there wins.', 4200); else toast('You start P' + from, lapWords() + (net.spy ? '. Grab the crates!' : '. Watch the lights!'), 4200);
   }
   function netTick(dt) { // runs every frame of a friends race, even after you finish or while the menu is open
     const now = Net.now(); if (now < net.at) return; const t = (now - net.at) / 1000, bots = field.filter(a => !a.human), pals = field.filter(a => a.human), host = Net.host, racing = net.final == null;
     for (const a of bots) a.remote = !host; for (const a of host ? pals : field) Net.glide(a, now, dt);
-    if (host) { const people = pals.filter(a => a.done == null).map(a => ({ prog: a.prog, d: a.d, v: a.v })); if (racing) people.push({ prog: myProg(), d: me.d, v: me.v }); const n = Math.max(1, Math.ceil(dt * 60)); for (let i = 0; i < n; i++) Rivals.drive(bots, T, P, people, factor, dt / n, t, LAPS * T.L); if (now - net.sentN > 100) { net.sentN = now; Net.send({ t: 'n', at: now, a: bots.map(a => [a.prog, a.d, a.v, a.done, a.stun || 0]) }); } }
+    if (host) { const people = pals.filter(a => a.done == null).map(a => ({ prog: a.prog, d: a.d, v: a.v })); if (racing) people.push({ prog: myProg(), d: me.d, v: me.v }); const n = Math.max(1, Math.ceil(dt * 60)); for (let i = 0; i < n; i++) Rivals.drive(bots, T, P, people, factor, dt / n, t, LAPS * T.L); if (bots.length && now - net.sentN > 100) { net.sentN = now; Net.send({ t: 'n', at: now, a: bots.map(a => [a.prog, a.d, a.v, a.done, a.stun || 0]) }); } }
     if (!racing && S) for (const a of bots) a.stun = Math.max(0, (a.stun || 0) - dt);
-    if (racing) { const ahead = Math.max(-1e9, ...pals.filter(a => a.done == null).map(a => a.prog)) - myProg(); me.boost = net.boost ? 1 + Math.max(0, Math.min(1, (ahead - 40) / 260)) * .09 : 1; if (now - net.sent > 75) { net.sent = now; Net.send({ t: 'p', s: myProg(), d: me.d, v: me.v, y: Track.wrap(me.h - T.at(me.s).h), u: me.up, f: S ? (S.stun ? 1 : 0) + (S.shield ? 2 : 0) : 0, at: now }); } }
+    if (racing) { const ahead = Math.max(-1e9, ...pals.filter(a => a.done == null).map(a => a.prog)) - myProg(); me.boost = (net.boost ? 1 + Math.max(0, Math.min(1, (ahead - 40) / 260)) * .09 : 1) * (net.dash ? DASH : 1); if (now - net.sent > 75) { net.sent = now; Net.send({ t: 'p', s: myProg(), d: me.d, v: me.v, y: Track.wrap(me.h - T.at(me.s).h), u: me.up, f: S ? (S.stun ? 1 : 0) + (S.shield ? 2 : 0) : 0, at: now }); } }
     else if (clock - net.tick > .5) { net.tick = clock; netBoard(); }
   }
   function netBoard() {
     const est = a => raceT + (LAPS * T.L - a.prog) / Math.max(18, T.L / (P.lap * factor)), rows = field.map(a => ({ n: a.name, t: a.done != null ? a.done : a.human ? 1e7 - a.prog : Math.max(est(a), net.final + .1), out: a.human && a.done == null })); rows.push({ n: myName(), t: net.final, me: true }); rows.sort((a, b) => a.t - b.t); const place = rows.findIndex(r => r.me) + 1;
-    fillBoard($('db'), rows.map((r, i) => [r.me, r.n, r.out ? 'still racing' : i ? '+' + (r.t - rows[0].t).toFixed(1) + 's' : fmt(r.t)])); $('dh').textContent = place === 1 ? 'You win!' : place <= 3 ? 'P' + place + '. Podium!' : 'You finished P' + place; $('dp').textContent = place === 1 ? 'First across the line at ' + T.def.name + '.' : rows[0].n + ' won.'; $('done').classList.toggle('won', place === 1); return place;
+    fillBoard($('db'), rows.map((r, i) => [r.me, r.n, r.out ? 'still racing' : i ? '+' + (r.t - rows[0].t).toFixed(1) + 's' : fmt(r.t)])); $('dh').textContent = place === 1 ? 'You win!' : dash() ? ['', '', 'Second!', 'Third!', 'Fourth!'][place] : place <= 3 ? 'P' + place + '. Podium!' : 'You finished P' + place; $('dp').textContent = place === 1 ? 'First across the line at ' + T.def.name + '.' : rows[0].n + ' won.'; $('done').classList.toggle('won', place === 1); return place;
   }
-  function finishNet() { net.final = raceT; Net.send({ t: 'fin', time: raceT }); const p = netBoard(); $('dl').textContent = best ? 'Your fastest lap: ' + fmt(best) : ''; $('gopen').hidden = !S; if (S) { S.out = true; S.bolts = []; const n = Spy.pay(p, S); Spy.Garage.earn(n); $('dl').textContent = `You knocked out ${S.wrecks} and earned ${n} intel for the garage.`; $('spy').hidden = true; $('hurt').style.opacity = 0; } Coach.result(p, field.length + 1); Sound.tune(p <= 3); Sound.drive(me, 0, false); $('confetti').hidden = p !== 1 || calm; demo = me.s; $('again').textContent = 'Back to the lobby'; show('done'); $('again').focus(); }
-  function endNet() { net = null; clearField(); $('again').textContent = 'Go again'; }
-  function drawField(dt) { for (const a of field) { const p = T.at(a.prog), x = p.x + Math.cos(p.h) * a.d, z = p.z + Math.sin(p.h) * a.d; a.model.visible = Math.abs(Track.wrap((a.prog - myProg()) / T.L * 6.283)) / 6.283 * T.L < 650; pose(a.model, x, p.y, z, p.h + (a.yaw || 0), a.prog, a.up || 0); a.model.userData.roll(a.v * dt, (a.yaw || 0) * 3 + p.k * 8); a.dot.setAttribute('cx', x); a.dot.setAttribute('cy', z); } }
+  function finishNet() { net.final = raceT; Net.send({ t: 'fin', time: raceT }); const p = netBoard(); $('dl').textContent = best ? (net.dash ? 'Your run: ' : 'Your fastest lap: ') + fmt(best) : ''; $('gopen').hidden = !S; if (S) { S.out = true; S.bolts = []; const n = Spy.pay(p, S); Spy.Garage.earn(n); $('dl').textContent = `You knocked out ${S.wrecks} and earned ${n} intel for the garage.`; $('spy').hidden = true; $('hurt').style.opacity = 0; } if (!net.dash || p === 1) Coach.result(p, field.length + 1); Sound.tune(net.dash ? p === 1 : p <= 3); Sound.drive(me, 0, false); $('confetti').hidden = p !== 1 || calm; demo = me.s; $('again').textContent = 'Back to the lobby'; show('done'); $('again').focus(); }
+  function endNet() { net = null; LAPS = T.def.laps || 3; clearField(); $('again').textContent = 'Go again'; }
+  function drawField(dt) { for (const a of field) { const p = T.at(a.prog), x = p.x + Math.cos(p.h) * a.d, z = p.z + Math.sin(p.h) * a.d; a.model.visible = Math.abs(Track.wrap((a.prog - myProg()) / T.L * 6.283)) / 6.283 * T.L < 650; pose(a.model, x, p.y, z, p.h + (a.yaw || 0), a.prog, a.up || 0); a.model.userData.roll(a.v * dt, (a.yaw || 0) * 3 + p.k * 8); a.dot.setAttribute('cx', x); a.dot.setAttribute('cy', z * tall(T)); } }
   function finishRace() {
     const place = orderNow(), rows = field.map(a => ({ n: a.name, t: a.done != null ? a.done : raceT + (LAPS * T.L - a.prog) / Math.max(18, T.L / (P.lap * factor)) })); rows.push({ n: myName(), t: raceT, me: true }); rows.sort((a, b) => a.t - b.t); const win = place === 1;
     let extra = ''; if (S) { const n = Spy.pay(place, S); Spy.Garage.earn(n); extra = `You knocked out ${S.wrecks} and earned ${n} intel. You have ${Spy.Garage.intel}.`; } $('gopen').hidden = !S;
@@ -117,8 +119,9 @@
   let toastT; const toast = (a, b = '', ms = 2600, cls = '') => { $('toast').className = cls; $('ta').textContent = a; $('tb').textContent = b; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, ms); };
 
   // --- mini map
-  function drawMap(m, T) {
-    const xs = [...T.x], zs = [...T.z], bx = [Math.min(...xs) - 30, Math.min(...zs) - 30, Math.max(...xs) + 30, Math.max(...zs) + 30];
+  const tall = T => T.def.mapTall || 1;
+  function drawMap(m, T) { // long thin roads are drawn taller than life so you can read them
+    const xs = [...T.x], zs = [...T.z].map(z => z * tall(T)), bx = [Math.min(...xs) - 30, Math.min(...zs) - 30, Math.max(...xs) + 30, Math.max(...zs) + 30];
     m.setAttribute('viewBox', `${bx[0]} ${bx[1]} ${bx[2] - bx[0]} ${bx[3] - bx[1]}`);
     const d = 'M' + xs.map((x, i) => i % 5 ? '' : x.toFixed(0) + ' ' + zs[i].toFixed(0)).filter(Boolean).join('L') + 'Z'; m.querySelectorAll('path').forEach(p => p.setAttribute('d', d));
   }
@@ -147,7 +150,7 @@
     for (let i = 0; i < GN; i++) { const s = first + i * 10, p = T.at(s), want = P.v[Math.floor((s % T.L) / T.ds) % T.n], can = Math.sqrt(want * want + 2 * 11 * Math.max(0, s - me.s)); GE.set(Math.atan(p.slope), -p.h, 0); GM.compose(GV.set(p.x, p.y + (wet() ? waterAt(p.x, p.z) + .3 : .09), p.z), GQ.setFromEuler(GE), G1); guide.setMatrixAt(i, GM); guide.setColorAt(i, GC[me.v > can * 1.12 ? 2 : me.v > can * .98 ? 1 : 0]); }
     guide.instanceMatrix.needsUpdate = true; guide.instanceColor.needsUpdate = true;
   }
-  const dot = (id, x, z) => { $(id).setAttribute('cx', x); $(id).setAttribute('cy', z); };
+  const dot = (id, x, z) => { $(id).setAttribute('cx', x); $(id).setAttribute('cy', z * tall(T)); };
 
   function show(m) { mode = m; $('title').hidden = m !== 'title'; $('hud').hidden = !(m === 'count' || m === 'drive' || m === 'pause'); $('pause').hidden = m !== 'pause'; $('done').hidden = m !== 'done'; $('lobby').hidden = m !== 'lobby'; $('restart').hidden = !!net; $('pads').hidden = !coarse || !(m === 'count' || m === 'drive'); $('pads').classList.toggle('tilt', Input.tilt.on); document.body.dataset.mode = m; Sound.band(m === 'drive' || m === 'count' ? .5 : m === 'pause' ? .14 : .3); strip(); }
   function setTimes() { const p = P.lap * Coach.poleFactor(); if (!pole || p < pole) { pole = p; times = GAPS.map(g => p * g); } }
@@ -189,7 +192,7 @@
   function hud(force) {
     if (!force && clock - hudT < .06) return; hudT = clock;
     const q = Sound.rpm(me.v); pit.userData.dial(mph(me.v), q.r, me.v < -.5 ? 'R' : q.gear); $('spd').textContent = mph(me.v);
-    $('lap').textContent = lap ? lap + '/' + LAPS : 'Out lap'; $('time').textContent = lap ? fmt(lapT) : '0:00.00'; $('best').textContent = fmt(best); if (race()) { const o = orderNow(); let near = null; for (const a of field) { const g = a.prog - myProg(); if (o === 1 ? (near == null || g > near) : g > 0 && (near == null || g < near)) near = g; } $('polek').textContent = o === 1 ? 'Car behind' : 'Car ahead'; $('polet').textContent = near == null ? '–' : (Math.abs(near) / Math.max(12, me.v)).toFixed(1) + 's'; $('pos').textContent = o + '/' + (field.length + 1); } else { $('polet').textContent = fmt(pole); $('pos').textContent = best == null ? '–' : 'P' + place(); }
+    $('lapk').textContent = dash() ? 'To go' : 'Lap'; $('lap').textContent = dash() ? (Math.max(0, T.L - myProg()) / 1609).toFixed(1) + ' mi' : lap ? lap + '/' + LAPS : 'Out lap'; $('time').textContent = lap ? fmt(lapT) : '0:00.00'; $('best').textContent = fmt(best); if (race()) { const o = orderNow(); let near = null; for (const a of field) { const g = a.prog - myProg(); if (o === 1 ? (near == null || g > near) : g > 0 && (near == null || g < near)) near = g; } $('polek').textContent = o === 1 ? 'Car behind' : 'Car ahead'; $('polet').textContent = near == null ? '–' : (Math.abs(near) / Math.max(12, me.v)).toFixed(1) + 's'; $('pos').textContent = o + '/' + (field.length + 1); } else { $('polet').textContent = fmt(pole); $('pos').textContent = best == null ? '–' : 'P' + place(); }
     dot('dme', me.x, me.z);
     if (lap && lapT > 2 && !race()) { const d = lapT - P.when(me.s) * pole / P.lap; if (Math.abs(d) < 60) { $('gap').hidden = false; $('gap').className = d <= 0 ? 'up' : 'dn'; $('gap').textContent = (d <= 0 ? '−' : '+') + Math.abs(d).toFixed(2); } } else $('gap').hidden = true;
     if (me.helping && mode === 'drive') helpT = clock + .9; $('helper').hidden = clock > helpT; // stays up long enough to read
@@ -310,7 +313,7 @@
   $('lmake').onclick = () => enter(() => Net.make(info())); $('ljoin').onclick = () => enter(() => Net.join($('lcode').value, info())); $('lcode').addEventListener('keydown', e => { if (e.key === 'Enter') $('ljoin').click(); });
   built.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'ltrack-' + i; b.textContent = t.def.name; b.onclick = () => Net.send({ t: 'set', track: i }); $('ltracks').append(b); });
   PAINTS.forEach(([n, c], i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', n); b.innerHTML = carIcon(i); b.style.setProperty('--c', '#' + c.toString(16).padStart(6, '0')); b.onclick = () => Net.send({ t: 'me', name: store('name') || 'Driver', paint: i }); $('lpaints').append(b); });
-  for (const b of $('lmode').children) b.onclick = () => Net.send({ t: 'set', mode: b.dataset.m });
+  for (const b of $('lmode').children) b.onclick = () => Net.send(b.dataset.m === 'dash' ? { t: 'set', mode: 'dash', track: NAMES.indexOf('glenwood') } : { t: 'set', mode: b.dataset.m });
   $('lboost').onclick = () => Net.send({ t: 'set', boost: !Net.room.boost }); $('lstart').onclick = () => { $('lstart').disabled = true; Net.send({ t: 'start', factor: Coach.poleFactor() }); }; $('lback').onclick = () => { if (Net.live) { Net.leave(); say(''); drawLobby(); } else show('title'); };
   $('lcopy').onclick = async () => { try { await navigator.clipboard.writeText(invite()); $('lcopy').textContent = 'Copied!'; } catch (e) { say('Text them this: ' + invite()); } setTimeout(() => $('lcopy').textContent = 'Copy link', 2000); };
   Net.on('room', R => {

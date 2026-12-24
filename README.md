@@ -25,7 +25,7 @@ Tilt on an iPad needs the game to be on an https web address (GitHub Pages works
 - `js/garage-cars.js` the six cars and how each one drives
 - `js/car.js` builds the cars from those numbers
 - `js/rivals.js` the other drivers
-- `js/world.js` scenery on land, `js/city.js` streets and buildings, `js/bay.js` scenery on water
+- `js/world.js` scenery on land, `js/city.js` streets and buildings, `js/bay.js` scenery on water, `js/canyon.js` cliffs and river
 - `js/input.js`, `js/sound.js` controls and car sounds
 - `js/buzz.js` the wheel buzz on Android phones
 - `js/music.js` plays the soundtracks (alt rock, reggae, neon synth); the notes are in `tools/`
@@ -39,6 +39,9 @@ Tilt on an iPad needs the game to be on an https web address (GitHub Pages works
 - [x] Pole position at Road America with one car
 - [x] Race mode against seven computer drivers
 - [x] Race friends: up to four people on their own devices, with a code
+- [x] Cannonball run: 2 to 4 friends, no computer cars, one flat-out run down Glenwood Canyon
+- [ ] Motorcycles
+- [ ] More great roads for the cannonball run: the Italian Riviera next
 - [x] Spy mode: armored cars, gadgets, and a garage with upgrades
 - [ ] Zombie survival mode
 - [x] Laguna Seca and the Nürburgring

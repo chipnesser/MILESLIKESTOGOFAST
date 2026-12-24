@@ -2,7 +2,7 @@
 // It keeps no accounts and no history: when everyone leaves, the room is empty again.
 import { DurableObject } from 'cloudflare:workers';
 
-const MAX = 4, TRACKS = 6, EVENTS = ['bolt', 'rocket', 'foe', 'oil', 'oilx', 'crate', 'mhit', 'bhit']; // spy battle events
+const MAX = 4, TRACKS = 16, MODES = ['race', 'spy', 'dash'], EVENTS = ['bolt', 'rocket', 'foe', 'oil', 'oilx', 'crate', 'mhit', 'bhit']; // spy battle events
 const okOrigin = o => /^https:\/\/chipnesser\.github\.io$/.test(o || '') || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o || '');
 const cleanName = s => String(s || '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 12) || 'Driver';
 const num = (v, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
@@ -52,7 +52,7 @@ export class Room extends DurableObject {
     if (m.t === 'me') { me.name = cleanName(m.name); me.paint = num(m.paint, 0, 5) | 0; w.serializeAttachment(me); return this.tell(); }
     if (m.t === 'quit') { if (me.racing) { me.racing = false; w.serializeAttachment(me); if (!this.people().some(p => p.racing)) { this.room.phase = 'lobby'; await this.save(); } this.tell(); } return; }
     if (!host) return;
-    if (m.t === 'set' && this.room.phase === 'lobby') { if (m.track != null) this.room.track = num(m.track, 0, TRACKS - 1) | 0; if (m.boost != null) this.room.boost = !!m.boost; if (m.mode != null) this.room.mode = m.mode === 'spy' ? 'spy' : 'race'; await this.save(); return this.tell(); }
+    if (m.t === 'set' && this.room.phase === 'lobby') { if (m.track != null) this.room.track = num(m.track, 0, TRACKS - 1) | 0; if (m.boost != null) this.room.boost = !!m.boost; if (m.mode != null) this.room.mode = MODES.includes(m.mode) ? m.mode : 'race'; await this.save(); return this.tell(); }
     if (m.t === 'start') {
       if (P.some(p => p.racing) && !(this.room.firstFin && now - this.room.firstFin > 90000)) return this.send(w, { t: 'wait' });
       const grid = P.map(p => p.id); for (let i = grid.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [grid[i], grid[j]] = [grid[j], grid[i]]; }
