@@ -2,7 +2,7 @@
 // The river is always on your left and the cliffs are always on your right. canyon.js draws the scenery.
 window.TRACKS = window.TRACKS || {};
 TRACKS.glenwood = {
-  name: 'Glenwood Canyon', place: 'Colorado', laps: 1, canyon: true, mapTall: 5, halfWidth: 8, wall: 12, startAt: .45,
+  name: 'Glenwood Canyon', place: 'Colorado', laps: 1, canyon: true, low: [-1], mapTall: 5, halfWidth: 8, wall: 12, startAt: .45,
   points: [
     [3080, 150, 210, 'Bair Ranch'], [2740, 30, 190, 'Hanging Lake'], [2400, 170, 170], [2080, 50, 200, 'Cinnamon Creek'], [1740, 200, 160, 'Shoshone Rapids'], [1420, 60, 180], [1050, 190, 190, 'Grizzly Creek'], [700, 50, 200], [360, 160, 180, 'No Name'],
     [-60, 70, 105, 'Glenwood Springs'], [-60, -170, 105],

@@ -1,0 +1,52 @@
+// Riviera scenery: the sea, painted villages, beaches, sailboats, cypresses and umbrella pines.
+(function () {
+  const { lam, mesh, box } = CarModel, C = h => new THREE.Color(h);
+  // Low road: the sea is on the right. High road: the mountain is on the right. In between, the hillside joins the two.
+  function ground(T, x, z) {
+    let m = 1e12, i = 0, w = 0, y = 0; for (let j = 0; j < T.n; j += 4) { const d = (T.x[j] - x) ** 2 + (T.z[j] - z) ** 2, q = 1 / (d * d + 1); w += q; y += q * T.y[j]; if (d < m) { m = d; i = j; } }
+    const d = Math.sqrt(m), right = (x - T.x[i]) * Math.cos(T.h[i]) + (z - T.z[i]) * Math.sin(T.h[i]) > 0; y = y / w - (d < 34 ? 1.6 : 0);
+    if (!right) return { y, d, sea: false };
+    const high = Math.max(0, Math.min(1, (T.def.origin[1] - z - 110) / 240)), shore = y + (-8 - y) * Math.max(0, Math.min(1, (d - 20) / 20)), hill = y + Math.max(0, d - 26) * .62 + Math.sin(x * .02) * Math.cos(z * .017) * Math.min(14, Math.max(0, d - 40) * .15);
+    return { y: shore + (hill - shore) * high, d, sea: high < .5 && d > 24, hill: high >= .5 };
+  }
+  function facade(rnd) { // green shutters on a plain wall, tinted per house
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+    for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) { const x = 10 + q * 40, y = 8 + r * 42; g.fillStyle = '#f4efe2'; g.fillRect(x - 2, y - 2, 32, 32); g.fillStyle = '#3d4a55'; g.fillRect(x + 7, y, 14, 26); g.fillStyle = rnd() < .8 ? '#3f7a55' : '#4a6f8f'; g.fillRect(x, y, 7, 26); g.fillRect(x + 21, y, 7, 26); }
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+  }
+  function dress({ T, scene, place, ran, rnd, at, spots }) {
+    const W = T.wall, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), tmp = new THREE.Color(), blocks = [], movers = [];
+    const { pt, skin } = Canyon.tools(T, scene), BAND = [0xb9a888, 0xa39274, 0x8f9c4e, 0xc7b795, 0x9aa05a, 0x7f8f45].map(C), wrapS = s => ((s % T.L) + T.L) % T.L;
+    const beside = (s, d) => { const p = T.at(s); return [p.x + Math.cos(p.h) * d, p.z + Math.sin(p.h) * d, p]; };
+    const many = (geo, mat, list, f) => { const im = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length)); im.count = list.length; list.forEach((o, i) => { const [p, a, s, c] = f(o); Q.setFromAxisAngle(up, a); M.compose(V.set(...p), Q, S.set(...s)); im.setMatrixAt(i, M); if (c != null) im.setColorAt(i, C(c)); }); im.frustumCulled = false; scene.add(im); return im; };
+    // the sea
+    const mx = T.x.reduce((a, b) => a + b) / T.n, mz = T.z.reduce((a, b) => a + b) / T.n, sea = mesh(new THREE.CircleGeometry(4200, 40), new THREE.MeshLambertMaterial({ color: 0x1c8fd0, emissive: 0x08405f }), mx, 0, mz, scene); sea.rotation.x = -Math.PI / 2;
+    const inTunnel = Canyon.tunnels({ T, W, pt, skin, BAND, ran, place, at, flip: -1, rock: 0xb3a283 }), clear = m => !inTunnel.some(([a, b]) => m > a - 15 && m < b + 15);
+    // cliffs down to the water, in sun-bleached rock, with turquoise shallows
+    const low = i => T.y[((i % T.n) + T.n) % T.n] < 20; let run = [], shal = []; const flush = () => { if (run.length > 1) { skin(run, (r, c) => tmp.copy(BAND[[3, 0, 1][c]]).multiplyScalar(ran(.86, 1.08))); skin(shal, (r, c) => tmp.set(c ? 0x35b4d8 : 0x63d3d6)); } run = []; shal = []; };
+    for (let i = 0; i <= T.n; i += 3) { if (!low(i)) { flush(); continue; } const y = T.y[i % T.n]; run.push([[W + 4, -.4], [W + 8 + ran(-1, 1), -y * .4], [W + 13 + ran(-2, 2), -y * .75], [W + 19 + ran(-2, 4), -y - 1.5]].map(([d, h]) => pt(i, d, h))); shal.push([W + 12, W + 30, W + 44].map(d => pt(i, d + ran(-1.5, 1.5), .12 - y))); } flush();
+    const rocks = []; for (let m = 0; m < T.L; m += 6) { const [x, z, p] = beside(m, W + ran(18, 27)); if (p.y < 20) rocks.push([x, z]); } many(new THREE.IcosahedronGeometry(1.6, 0), lam(0xffffff), rocks, ([x, z]) => [[x, .1, z], ran(0, 6), [ran(.6, 1.8), ran(.5, 1.5), ran(.6, 1.8)], [0xc4b696, 0xa99a7c, 0xd8ccb0][Math.floor(rnd() * 3)]]);
+    // beaches with striped umbrellas
+    const shade = [], pole = [], bed = []; for (const n of T.def.beaches || []) { const q = at(n), a = Math.floor((q.a - 70) / T.ds), b = Math.floor((q.b + 70) / T.ds), rows = []; for (let i = a; i <= b; i += 2) { const e = Math.sin((i - a) / (b - a) * Math.PI), y = T.y[((i % T.n) + T.n) % T.n]; rows.push([[W + 8, -y * .5], [W + 12, 1.9 - y], [W + 18 + 22 * e, -.15 - y]].map(([d, h]) => pt(i, d, h))); }
+      skin(rows, (r, c) => tmp.set(c ? 0xf2dfae : 0xd9c493).multiplyScalar(ran(.96, 1.02))); for (let m = q.a - 35; m < q.b + 35; m += 5.5) for (const r of [0, 1, 2]) { const [x, z, p] = beside(m, W + 15 + r * 5.5); shade.push([x, z, r + Math.round(m / 5.5)]); pole.push([x, z]); bed.push([x + 1, z, -p.h]); } }
+    many(new THREE.ConeGeometry(1.7, .8, 8), lam(0xffffff), shade, ([x, z, k]) => [[x, 3.5, z], 0, [1, 1, 1], [0xe0301e, 0xffffff, 0xffd21f, 0x2a7fd0][((k % 4) + 4) % 4]]); many(new THREE.CylinderGeometry(.05, .05, 2.6, 5), lam(0xf4f4ee), pole, ([x, z]) => [[x, 2.1, z], 0, [1, 1, 1]]); many(new THREE.BoxGeometry(2.1, .25, .8), lam(0xffffff), bed, ([x, z, a]) => [[x, 1.35, z], a, [1, 1, 1], 0x35a0d8]);
+    // villages stacked up the hill
+    const houses = [], PASTEL = [0xf3b27a, 0xf6d08a, 0xee9a86, 0xf7e3b5, 0xe8836b, 0xf2c4ae, 0xfad97a, 0xd97b5c]; for (const n of T.def.villages || []) { const q = at(n); let bell = false;
+      for (const side of T.at(q.a).y < 20 ? [-1] : [-1, 1]) for (let r = 0; r < 5; r++) for (let m = q.a - 130 + r * 14; m < q.b + 130 - r * 14; m += 12.5) { const s = wrapS(m + ran(-2, 2)); if (!clear(s)) continue; const w = ran(8.5, 11.5), dp = ran(8, 11), [x, z, p] = beside(s, side * (W + 12 + r * 14 + ran(0, 3))), g = ground(T, x, z), rad = Math.hypot(w, dp) / 2; if (g.sea || g.d < W + 10 || blocks.some(b => Math.hypot(b[0] - x, b[1] - z) < (b[2] + rad) * .72)) continue;
+        blocks.push([x, z, rad]); if (!bell && r === 2 && Math.abs(m - q.a) < 40) { bell = true; const G = new THREE.Group(), wall = lam(0xf7e3b5), trim = lam(0xffffff); mesh(box(5, 26, 5), wall, 0, 11, 0, G); for (const y of [12, 18, 24.2]) mesh(box(5.6, .6, 5.6), trim, 0, y, 0, G); for (const a of [0, 1]) mesh(box(a ? 5.1 : 1.8, 3.4, a ? 1.8 : 5.1), lam(0x4a4038), 0, 21, 0, G); mesh(new THREE.SphereGeometry(2.6, 10, 6, 0, 6.3, 0, 1.6), lam(0x5fae9a), 0, 24.4, 0, G); mesh(box(.2, 2.4, .2), trim, 0, 28, 0, G); G.position.set(x, g.y, z); G.rotation.y = -p.h; scene.add(G); continue; }
+        houses.push([x, g.y, z, w, dp, ran(8, 15), -p.h + Math.PI / 2 * Math.round(rnd()), rnd()]); } }
+    const tex = facade(rnd), wallM = new THREE.MeshLambertMaterial({ map: tex, emissive: 0x3d2c1e }), flat = lam(0xffffff); const cube = new THREE.BoxGeometry(1, 1, 1); many(cube, [wallM, wallM, flat, flat, wallM, wallM], houses, ([x, y, z, w, d, h, a, r]) => [[x, y + h / 2 - 3, z], a, [w, h + 6, d], PASTEL[Math.floor(r * 797) % PASTEL.length]]); const roof = new THREE.ConeGeometry(.7072, 1, 4); roof.rotateY(Math.PI / 4); many(roof, lam(0xffffff), houses, ([x, y, z, w, d, h, a, r]) => [[x, y + h + 1.1, z], a, [w * 1.12, 2.3, d * 1.12], [0xc8643c, 0xb95a38, 0xd4744a][Math.floor(r * 331) % 3]]);
+    // trees: olives and lemons, tall cypresses, umbrella pines
+    const cyp = [], umb = [], ok = (x, z, g) => !g.sea && g.d > W + 7 && g.y > 2 && !blocks.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + 2.5); for (let k = 0; k < 2600; k++) { const m = ran(0, T.L); if (!clear(m)) continue; const [x, z] = beside(m, (rnd() < .6 ? -1 : 1) * (W + 8 + rnd() * rnd() * 170)), g = ground(T, x, z); if (!ok(x, z, g)) continue; const r = rnd(); if (r < .62) spots.push([x, g.y - .4, z, ran(.45, .85), rnd()]); else if (r < .84) cyp.push([x, g.y, z, ran(.8, 1.4)]); else umb.push([x, g.y, z, ran(.8, 1.3)]); }
+    many(new THREE.ConeGeometry(1.15, 11, 7), lam(0x2f5a38), cyp, ([x, y, z, s]) => [[x, y + 5.6 * s, z], 0, [s, s, s]]); many(new THREE.CylinderGeometry(.22, .36, 8, 5), lam(0x7a5a3c), umb, ([x, y, z, s]) => [[x, y + 3.8 * s, z], 0, [s, s, s]]); many(new THREE.IcosahedronGeometry(4, 1), lam(0x3f7a3c), umb, ([x, y, z, s]) => [[x, y + 8.4 * s, z], x, [s, s * .36, s]]);
+    const lemon = []; for (const s of spots) if (s[4] < .4) for (let k = 0; k < 4; k++) { const a = rnd() * 6.28; lemon.push([s[0] + Math.cos(a) * 3 * s[3], s[1] + ran(5, 8) * s[3], s[2] + Math.sin(a) * 3 * s[3]]); } many(new THREE.IcosahedronGeometry(.3, 0), new THREE.MeshBasicMaterial({ color: 0xffdf2e }), lemon, p => [p, 0, [1, 1.2, 1]]);
+    // flowers on the walls
+    const petals = []; for (let m = 5; m < T.L; m += 4) if (clear(m) && Math.sin(m * .021) > .35) { const [x, z, p] = beside(m, -(W + .9)); petals.push([x, p.y + .45, z]); } many(new THREE.IcosahedronGeometry(.75, 0), lam(0xffffff), petals, p => [p, p[0], [1.2, .8, 1.2], [0xe0338f, 0xd3287a, 0xf05aa8, 0x4f8a3f][Math.floor(rnd() * 4)]]);
+    // sails and fishing boats
+    const lowEnd = at('Riomaggiore').a, cloth = lam(0xffffff, { side: THREE.DoubleSide, emissive: 0x555555 }); for (let k = 0; k < 26; k++) { const G = new THREE.Group(), sail = k % 3 !== 2, hull = lam([0xffffff, 0x1d4f8a, 0xe0301e, 0xffd21f, 0x2fa38a][k % 5]); mesh(box(2.2, 1.2, 7), hull, 0, .5, .4, G); const bow = mesh(new THREE.ConeGeometry(1.1, 2.6, 4), hull, 0, .5, -4.4, G); bow.rotation.set(-Math.PI / 2, Math.PI / 4, 0);
+      if (sail) { mesh(new THREE.CylinderGeometry(.09, .09, 12, 6), lam(0xd8d2c4), 0, 7, -.6, G); const tri = (a, b, c) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c], 3)); g.computeVertexNormals(); mesh(g, cloth, 0, 0, 0, G); }; tri([0, 2, -.4], [.9, 2, 4], [0, 12.6, -.5]); tri([0, 1.8, -5], [.7, 2, -1], [0, 11, -.8]); } else { mesh(box(1.5, 1.3, 1.8), lam(0xffffff), 0, 1.7, 1, G); mesh(box(1.7, .15, 2.1), lam(0x2a7fd0), 0, 2.4, 1, G); }
+      G.scale.setScalar(sail ? ran(1, 2) : ran(.8, 1.1)); const [x, z, p] = beside(150 + k * (lowEnd - 150) / 26, sail ? ran(110, 420) : ran(60, 100)), a = ran(0, 6.28), ph = ran(0, 6); scene.add(G); movers.push(t => { const o = Math.sin(t * .02 + ph) * (sail ? 30 : 5); G.position.set(x + Math.sin(a) * o, Math.sin(t * 1.2 + ph) * .25 - .1, z - Math.cos(a) * o); G.rotation.set(Math.sin(t * 1.1 + ph) * .04, -a, Math.sin(t * .8 + ph) * .07); }); }
+    return t => movers.forEach(f => f(t));
+  }
+  window.Riviera = { ground, dress };
+})();

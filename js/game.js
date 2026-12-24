@@ -1,6 +1,6 @@
 // The race weekend: menus, laps, cameras, timing. Pole position mode.
 (function () {
-  const $ = id => document.getElementById(id), NAMES = ['roadAmerica', 'lagunaSeca', 'nurburgring', 'monaco', 'tokyo', 'jetSkiBay', 'glenwood'];
+  const $ = id => document.getElementById(id), NAMES = ['roadAmerica', 'lagunaSeca', 'nurburgring', 'monaco', 'tokyo', 'jetSkiBay', 'glenwood', 'riviera'];
   let LAPS = 3, T, P, scene, world, guide;
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('mlgf-' + k); localStorage.setItem('mlgf-' + k, v); } catch (e) { return null; } };
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, coarse = matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 1; // true for an iPad with a keyboard attached too
@@ -322,7 +322,7 @@
   const enter = async f => { Sound.start(); if (want !== 'off' && !Input.tilt.on) applyTilt(); say('Connecting…'); $('lmake').disabled = $('ljoin').disabled = true; try { await f(); say(''); } catch (e) { say(WHY[e] || WHY.offline); } $('lmake').disabled = $('ljoin').disabled = false; drawLobby(); };
   $('lmake').onclick = () => enter(() => Net.make(info())); $('ljoin').onclick = () => enter(() => Net.join($('lcode').value, info())); $('lcode').addEventListener('keydown', e => { if (e.key === 'Enter') $('ljoin').click(); });
   built.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'ltrack-' + i; b.textContent = t.def.name; b.onclick = () => Net.send({ t: 'set', track: i }); $('ltracks').append(b); });
-  PAINTS.forEach(([n, c], i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', n); b.innerHTML = carIcon(i); b.style.setProperty('--c', '#' + c.toString(16).padStart(6, '0')); b.onclick = () => Net.send({ t: 'me', name: store('name') || 'Driver', paint: i }); $('lpaints').append(b); });
+  PAINTS.forEach(([n, c], i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', n); b.innerHTML = carIcon(i); b.style.setProperty('--c', '#' + c.toString(16).padStart(6, '0')); b.onclick = () => Net.send({ t: 'me', name: store('name') || 'Driver', paint: i }); b.hidden = !!CARS[i].bike; $('lpaints').append(b); }); // bikes are for solo driving
   for (const b of $('lmode').children) b.onclick = () => Net.send(b.dataset.m === 'dash' ? { t: 'set', mode: 'dash', track: NAMES.indexOf('glenwood') } : { t: 'set', mode: b.dataset.m });
   $('lboost').onclick = () => Net.send({ t: 'set', boost: !Net.room.boost }); $('lstart').onclick = () => { $('lstart').disabled = true; Net.send({ t: 'start', factor: Coach.poleFactor() }); }; $('lback').onclick = () => { if (Net.live) { Net.leave(); say(''); drawLobby(); } else show('title'); };
   $('lcopy').onclick = async () => { try { await navigator.clipboard.writeText(invite()); $('lcopy').textContent = 'Copied!'; } catch (e) { say('Text them this: ' + invite()); } setTimeout(() => $('lcopy').textContent = 'Copy link', 2000); };

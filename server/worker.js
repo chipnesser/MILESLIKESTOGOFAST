@@ -34,7 +34,7 @@ export class Room extends DurableObject {
     if (P.length >= MAX) return no('full');
     if (!P.length) { this.room = { track: num(q.get('track'), 0, TRACKS - 1) | 0, boost: true, mode: 'race', phase: 'lobby', next: 1 }; }
     const id = this.room.next++; await this.save();
-    const used = P.map(p => p.paint); let paint = num(q.get('paint'), 0, 7) | 0; if (used.includes(paint)) paint = [1, 2, 3, 4, 5, 0].find(c => !used.includes(c)) ?? paint; // everyone gets their own colour
+    const used = P.map(p => p.paint); let paint = num(q.get('paint'), 0, 5) | 0; if (used.includes(paint)) paint = [1, 2, 3, 4, 5, 0].find(c => !used.includes(c)) ?? paint; // everyone gets their own colour
     this.ctx.acceptWebSocket(w); w.serializeAttachment({ id, name: cleanName(q.get('name')), paint });
     this.send(w, { t: 'you', id, now: Date.now() }); this.tell();
     return new Response(null, { status: 101, webSocket: client });
@@ -49,7 +49,7 @@ export class Room extends DurableObject {
     if (m.t === 'n' && host && Array.isArray(m.a)) return this.all({ t: 'n', at: num(m.at, 0, 1e15), a: m.a.slice(0, 8).map(a => Array.isArray(a) ? [r2(num(a[0], -500, 1e5)), r2(num(a[1], -40, 40)), r2(num(a[2], -20, 100)), a[3] == null ? null : r2(num(a[3], 0, 5000)), r2(num(a[4], 0, 5))] : [0, 0, 0, null, 0]) }, w);
     if (m.t === 'x' && this.room.mode === 'spy' && me.racing && EVENTS.includes(m.k) && Array.isArray(m.a)) return this.all({ t: 'x', id: me.id, k: m.k, a: m.a.slice(0, 4).map(v => r2(num(v, -1e5, 1e5))), at: num(m.at, 0, 1e15) }, w);
     if (m.t === 'fin' && me.racing && me.fin == null) { me.fin = r2(num(m.time, 0, 5000)); me.racing = false; w.serializeAttachment(me); this.room.firstFin ??= now; if (!this.people().some(p => p.racing)) this.room.phase = 'lobby'; await this.save(); return this.tell(); }
-    if (m.t === 'me') { me.name = cleanName(m.name); me.paint = num(m.paint, 0, 7) | 0; w.serializeAttachment(me); return this.tell(); }
+    if (m.t === 'me') { me.name = cleanName(m.name); me.paint = num(m.paint, 0, 5) | 0; w.serializeAttachment(me); return this.tell(); }
     if (m.t === 'quit') { if (me.racing) { me.racing = false; w.serializeAttachment(me); if (!this.people().some(p => p.racing)) { this.room.phase = 'lobby'; await this.save(); } this.tell(); } return; }
     if (!host) return;
     if (m.t === 'set' && this.room.phase === 'lobby') { if (m.track != null) this.room.track = num(m.track, 0, TRACKS - 1) | 0; if (m.boost != null) this.room.boost = !!m.boost; if (m.mode != null) this.room.mode = MODES.includes(m.mode) ? m.mode : 'race'; await this.save(); return this.tell(); }
