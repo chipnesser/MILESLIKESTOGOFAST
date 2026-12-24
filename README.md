@@ -22,7 +22,8 @@ Tilt on an iPad needs the game to be on an https web address (GitHub Pages works
 - `js/track.js` turns track data into a road
 - `js/physics.js` how the car drives. Feel numbers are at the top.
 - `js/coach.js` the part that learns: harder when you drive clean, kinder when you crash
-- `js/garage-cars.js` the six cars and how each one drives
+- `js/garage-cars.js` the six cars and two dirt bikes, and how each one drives
+- `js/bike.js` the dirt bikes, the rider and the wipeout
 - `js/car.js` builds the cars from those numbers
 - `js/rivals.js` the other drivers
 - `js/world.js` scenery on land, `js/city.js` streets and buildings, `js/bay.js` scenery on water, `js/canyon.js` cliffs and river
@@ -40,7 +41,7 @@ Tilt on an iPad needs the game to be on an https web address (GitHub Pages works
 - [x] Race mode against seven computer drivers
 - [x] Race friends: up to four people on their own devices, with a code
 - [x] Cannonball run: 2 to 4 friends, no computer cars, one flat-out run down Glenwood Canyon
-- [ ] Motorcycles
+- [x] Dirt bikes: fast off the line, happy in the dirt, and a big hit throws you off
 - [ ] More great roads for the cannonball run: the Italian Riviera next
 - [x] Spy mode: armored cars, gadgets, and a garage with upgrades
 - [ ] Zombie survival mode

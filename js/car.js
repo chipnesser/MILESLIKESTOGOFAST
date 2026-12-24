@@ -13,6 +13,7 @@
   }
   const ringB = ([z, w, f, s, t]) => [[-w, f, z], [-w, s, z], [-w * .8, t, z], [w * .8, t, z], [w, s, z], [w, f, z]], ringC = ([z, w, b, t]) => [[-w, b, z], [-w * .78, t, z], [w * .78, t, z], [w, b, z]];
   function exterior(spec, ghost, tint) {
+    if (spec.bike) return Bike.exterior(spec, ghost, tint);
     const G = new THREE.Group(), paint = ghost ? new THREE.MeshBasicMaterial({ color: 0x35d6ff, transparent: true, opacity: .42, depthWrite: false }) : lam(tint == null ? spec.color : tint, { side: THREE.DoubleSide });
     const dark = ghost ? paint : lam(0x15181d), glass = ghost ? paint : lam(0x26343f, { side: THREE.DoubleSide, emissive: 0x0b1a26 }), lit = c => ghost ? paint : new THREE.MeshBasicMaterial({ color: c }), B = spec.body, nose = B[0], tail = B[B.length - 1];
     mesh(skin(B.map(ringB)), paint, 0, 0, 0, G);
@@ -31,9 +32,10 @@
     return G;
   }
   // a side-on outline for the menu buttons
-  function outline(spec) { const X = z => ((z + 2.4) * 20).toFixed(1), Y = y => (34 - y * 20).toFixed(1), top = []; const B = spec.body, K = spec.cabin; for (const b of B) if (!K || b[0] < K[0][0] || b[0] > K[K.length - 1][0]) top.push([b[0], b[4]]); if (K) for (const k of K) top.push([k[0], k[3]]); else { top.push([-.7, .94], [-.42, 1.32], [-.4, .96], [.42, .96], [.5, 1.42], [.6, .96]); } top.sort((a, b) => a[0] - b[0]); const lo = [...B].reverse().map(b => [b[0], b[2]]); const w = z => `M${X(z - .4)} ${Y(.36)}a8 8 0 1 0 16 0a8 8 0 1 0-16 0`; return 'M' + [...top, ...lo].map(p => X(p[0]) + ' ' + Y(p[1])).join('L') + 'Z' + w(-1.3) + w(1.3); }
+  function outline(spec) { if (spec.bike) return Bike.outline(); const X = z => ((z + 2.4) * 20).toFixed(1), Y = y => (34 - y * 20).toFixed(1), top = []; const B = spec.body, K = spec.cabin; for (const b of B) if (!K || b[0] < K[0][0] || b[0] > K[K.length - 1][0]) top.push([b[0], b[4]]); if (K) for (const k of K) top.push([k[0], k[3]]); else { top.push([-.7, .94], [-.42, 1.32], [-.4, .96], [.42, .96], [.5, 1.42], [.6, .96]); } top.sort((a, b) => a[0] - b[0]); const lo = [...B].reverse().map(b => [b[0], b[2]]); const w = z => `M${X(z - .4)} ${Y(.36)}a8 8 0 1 0 16 0a8 8 0 1 0-16 0`; return 'M' + [...top, ...lo].map(p => X(p[0]) + ' ' + Y(p[1])).join('L') + 'Z' + w(-1.3) + w(1.3); }
   // spy kit: plates, bull bar and twin blasters. Added once, shown only in spy mode.
   function armor(G, inside) {
+    if (G.userData.bike) return Bike.armor(G, inside);
     const K = new THREE.Group(), steel = lam(0x4a525a), dark = lam(0x15181d), glow = new THREE.MeshBasicMaterial({ color: 0x35f0ff }); G.add(K);
     if (inside) { for (const s of [-1, 1]) { const b = mesh(new THREE.CylinderGeometry(.035, .045, .7, 8), steel, .36 + s * .42, -.4, -1.75, K); b.rotation.x = Math.PI / 2; mesh(new THREE.CylinderGeometry(.022, .022, .02, 8), glow, .36 + s * .42, -.4, -2.105, K).rotation.x = Math.PI / 2; } return K; }
     mesh(box(1.7, .3, .16), steel, 0, .42, -2.2, K); for (const s of [-1, 1]) { mesh(box(.09, .34, 1.7), steel, s * 1.0, .52, .02, K); mesh(box(.12, .5, .2), dark, s * .55, .5, -2.26, K); const b = mesh(new THREE.CylinderGeometry(.06, .08, .9, 8), dark, s * .5, .96, -1.05, K); b.rotation.x = Math.PI / 2; mesh(new THREE.CylinderGeometry(.045, .045, .02, 8), glow, s * .5, .96, -1.51, K).rotation.x = Math.PI / 2; }

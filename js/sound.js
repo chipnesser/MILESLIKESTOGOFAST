@@ -17,7 +17,7 @@
   }
   function rpm(v) { v = Math.abs(v); let g = 1; while (g < 6 && v > gears[g]) g++; const f = (v - gears[g - 1] * .62) / (gears[g] - gears[g - 1] * .62); return { gear: g, r: Math.max(.16, Math.min(1, .2 + f * .8)) }; }
   function drive(c, gas, on) {
-    if (!ac) return; const t = ac.currentTime, q = rpm(c.v), f = 42 + q.r * 120;
+    if (!ac) return; const t = ac.currentTime, q = rpm(c.v), f = (42 + q.r * 120) * (c.tone || 1);
     for (const [o, m] of eng.os) o.frequency.setTargetAtTime(f * m, t, .035);
     eng.lp.frequency.setTargetAtTime(220 + q.r * 480 + gas * 260, t, .05);
     eng.g.gain.setTargetAtTime(on ? .10 + gas * .09 : 0, t, .06);

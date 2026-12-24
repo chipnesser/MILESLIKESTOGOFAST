@@ -1,4 +1,4 @@
-// The six cars. All original designs. To make a new one, copy a block and change the numbers.
+// The six cars and two dirt bikes. All original designs. To make a new one, copy a block and change the numbers.
 // body: slices from nose to tail, each [z, half width, floor, shoulder, top]. cabin: [z, half width, base, roof].
 // drive: 1 is normal. 1.05 is five percent better. "mud" is how well it copes with grass (0 to 1).
 window.CARS = [
@@ -13,5 +13,8 @@ window.CARS = [
   { name: 'Mudslinger', tag: 'Shrugs off the grass', color: 0x17a35a, rally: 1, drive: { push: 1.05, top: .97, mud: .65 },
     body: [[-1.95, .78, .4, .66, .74], [-1.8, .9, .3, .74, .84], [-1.1, .93, .28, .82, .95], [-.5, .92, .27, .86, 1.0], [1.0, .93, .27, .88, 1.02], [1.75, .92, .3, .88, 1.02], [1.95, .84, .44, .84, .98]], cabin: [[-.72, .76, .97, 1.0], [-.15, .76, 1.0, 1.45], [1.2, .74, 1.0, 1.45], [1.86, .72, 1.0, 1.05]] },
   { name: 'Brawler', tag: 'Quickest off the line', color: 0xff7a1a, drive: { push: 1.08, grip: .99 },
-    body: [[-2.2, .8, .34, .62, .7], [-2.0, .9, .22, .7, .8], [-1.2, .94, .2, .78, .9], [-.5, .92, .2, .82, .96], [1.0, .93, .2, .84, .98], [1.7, .95, .22, .86, 1.0], [2.2, .86, .36, .84, .98]], cabin: [[-.78, .74, .93, .96], [-.1, .76, .96, 1.37], [.9, .74, .96, 1.37], [1.6, .7, .97, 1.0]] }
+    body: [[-2.2, .8, .34, .62, .7], [-2.0, .9, .22, .7, .8], [-1.2, .94, .2, .78, .9], [-.5, .92, .2, .82, .96], [1.0, .93, .2, .84, .98], [1.7, .95, .22, .86, 1.0], [2.2, .86, .36, .84, .98]], cabin: [[-.78, .74, .93, .96], [-.1, .76, .96, 1.37], [.9, .74, .96, 1.37], [1.6, .7, .97, 1.0]] },
+  // bikes jump off the line and love the dirt, but a big hit throws you off
+  { name: 'Dust Devil', tag: 'Dirt bike, hang on!', color: 0x9a4bff, bike: 1, drive: { push: 1.2, top: .95, mud: .85 } },
+  { name: 'Mud Hornet', tag: 'Dirt bike, hang on!', color: 0xa8e61d, bike: 1, drive: { push: 1.2, top: .95, mud: .85 } }
 ];
