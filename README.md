@@ -7,7 +7,7 @@ A first-person racing game that runs in a web browser. Designed by Miles.
 | Do this | Keyboard | iPad |
 |---|---|---|
 | Gas / brake | Up / Down | Pedals on screen |
-| Steer | Left / Right | Arrows on screen, or tilt |
+| Steer | Left / Right | Tilt (on by default), or arrows on screen |
 | Gas and brake by tilting | | Set Tilt to "steer + gas", then tip the top away or toward you |
 | Change view | C | Camera button |
 | Pause / reset | P / R | Pause button |
@@ -26,6 +26,7 @@ Tilt on an iPad needs the game to be on an https web address (GitHub Pages works
 - `js/rivals.js` the other drivers
 - `js/world.js` scenery on land, `js/city.js` streets and buildings, `js/bay.js` scenery on water
 - `js/input.js`, `js/sound.js` controls and car sounds
+- `js/buzz.js` the wheel buzz on Android phones
 - `js/music.js` plays the soundtracks (alt rock, reggae, neon synth); the notes are in `tools/`
 - `js/spy.js` spy mode rules and the garage
 - `js/net.js` racing friends; the server address is at the top

@@ -45,8 +45,10 @@
     el.addEventListener('pointerdown', on); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, off);
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
+  const handheld = apple || /Android/.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches; // a phone or tablet, not a laptop with a touch screen
+  const asks = () => [window.DeviceOrientationEvent, window.DeviceMotionEvent].some(D => D && D.requestPermission); // Apple devices show an Allow box first
   window.Input = {
-    tilt, level(again) { if (again) turn = null; tilt.level = tilt.on && !again ? tilt.pitch : null; }, enableTilt, disableTilt, pedal,
+    tilt, handheld, asks, level(again) { if (again) turn = null; tilt.level = tilt.on && !again ? tilt.pitch : null; }, enableTilt, disableTilt, pedal,
     read() {
       const l = keys.left || touch.left, r = keys.right || touch.right;
       state.steer = l || r ? (r ? 1 : 0) - (l ? 1 : 0) : tilt.on ? tilt.value : 0;

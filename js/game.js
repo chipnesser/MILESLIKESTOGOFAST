@@ -173,7 +173,7 @@
 
   // --- one tick of driving
   function drive(dt) {
-    const inp = mode === 'pause' || (S && S.stun) ? { steer: 0, gas: 0, brake: 0 } : hold > 0 ? { steer: 0, gas: me.v < 22 ? 1 : 0, brake: 0 } : Input.read(), help = hold > 0 ? 1 : Coach.help; Coach.tick(dt);
+    const inp = mode === 'pause' || (S && S.stun) ? { steer: 0, gas: 0, brake: 0 } : hold > 0 ? { steer: 0, gas: me.v < 22 ? 1 : 0, brake: 0, auto: true } : Input.read(), help = hold > 0 ? 1 : Coach.help; Coach.tick(dt);
     Physics.step(me, T, inp, help, P, dt); if (lap > 0) lapT += dt;
     if (race()) { raceT = net ? (Net.now() - net.at) / 1000 : raceT + dt; const bump = net ? Rivals.contact(field, T, me, myProg()) : Rivals.step(field, T, P, me, myProg(), factor, dt, raceT, LAPS * T.L); lastHit = Math.max(0, lastHit - dt); if (bump && !lastHit) { lastHit = .5; shake = Math.max(shake, bump * .6); Sound.thump(.25 + bump * .5); } }
     if (S) { if (S.stun) me.v *= 1 - dt * 1.5; spyTick(dt, S.stun ? { fire: 0, use: 0 } : inp); }
@@ -185,14 +185,14 @@
     const line = gridX + (lap) * T.L; if (me.travelled >= line) { if (lap === 0) { lap = 1; lapT = 0; crashes = offs = 0; toast(LAPS > 1 ? 'Lap 1 of ' + LAPS : 'One lap. Go!', 'The clock is running'); Sound.beep(true); } else endLap(); }
     const facing = Math.abs(Track.wrap(T.at(me.s).h - me.h)); stuck = facing > 1.9 || (Math.abs(me.v) < 1.2 && inp.gas) ? stuck + dt : 0; if (stuck > 1.6) { toast(facing > 1.9 ? 'Wrong way!' : 'Back on track', '', 1200); reset(); }
   }
-  let hudT = 0, hold = 0; // hold: seconds left while the phone is being turned
+  let hudT = 0, helpT = 0, hold = 0; // hold: seconds left while the phone is being turned
   function hud(force) {
     if (!force && clock - hudT < .06) return; hudT = clock;
     const q = Sound.rpm(me.v); pit.userData.dial(mph(me.v), q.r, me.v < -.5 ? 'R' : q.gear); $('spd').textContent = mph(me.v);
     $('lap').textContent = lap ? lap + '/' + LAPS : 'Out lap'; $('time').textContent = lap ? fmt(lapT) : '0:00.00'; $('best').textContent = fmt(best); if (race()) { const o = orderNow(); let near = null; for (const a of field) { const g = a.prog - myProg(); if (o === 1 ? (near == null || g > near) : g > 0 && (near == null || g < near)) near = g; } $('polek').textContent = o === 1 ? 'Car behind' : 'Car ahead'; $('polet').textContent = near == null ? '–' : (Math.abs(near) / Math.max(12, me.v)).toFixed(1) + 's'; $('pos').textContent = o + '/' + (field.length + 1); } else { $('polet').textContent = fmt(pole); $('pos').textContent = best == null ? '–' : 'P' + place(); }
     dot('dme', me.x, me.z);
     if (lap && lapT > 2 && !race()) { const d = lapT - P.when(me.s) * pole / P.lap; if (Math.abs(d) < 60) { $('gap').hidden = false; $('gap').className = d <= 0 ? 'up' : 'dn'; $('gap').textContent = (d <= 0 ? '−' : '+') + Math.abs(d).toFixed(2); } } else $('gap').hidden = true;
-    $('helper').hidden = !me.helping;
+    if (me.helping && mode === 'drive') helpT = clock + .9; $('helper').hidden = clock > helpT; // stays up long enough to read
     let nm = ''; for (const s of T.segs) if (s.name && me.s > s.a - 45 - me.v * 1.1 && me.s < s.b && (!nm || me.s > s.a - 45)) nm = s.kind === 'L' ? '◀ ' + s.name : s.kind === 'R' ? s.name + ' ▶' : s.name; if (nm !== shown) { shown = nm; $('corner').textContent = nm; $('corner').classList.toggle('on', !!nm); }
   }
   function pose(o, x, y, z, h, s, up = 0, lean = 0) {
@@ -233,11 +233,11 @@
     if (++frames > 90 && dt > .026) { if (++slow > 70 && ratio > .8) { ratio *= .8; gl.setPixelRatio(ratio); resize(); slow = 0; } } else slow = Math.max(0, slow - .5); // soften the picture on slower tablets
     if (mode === 'title' || mode === 'done' || mode === 'lobby') { film(calm ? dt * .4 : dt, clock); if (net) drawField(dt); }
     else {
-      if (mode === 'count') { const b = Math.ceil(count); count = net ? (net.at - Net.now()) / 1000 : count - dt; const n = Math.max(0, Math.min(5, Math.floor((4.2 - count) / .75))); if (Math.ceil(count) !== b && count > 0 && count < 4) Sound.beep(false); $('lights').hidden = false; [...$('lights').children].forEach((l, i) => l.className = i < n ? 'r' : ''); world.lamps(n); if (count <= 0) { Input.level(); [...$('lights').children].forEach(l => l.className = 'g'); world.lamps(5, true); Sound.beep(true); setTimeout(() => $('lights').hidden = true, 900); show('drive'); } }
+      if (mode === 'count') { const b = Math.ceil(count); count = net ? (net.at - Net.now()) / 1000 : count - dt; const n = Math.max(0, Math.min(5, Math.floor((4.2 - count) / .75))); if (Math.ceil(count) !== b && count > 0 && count < 4) Sound.beep(false); $('lights').hidden = false; [...$('lights').children].forEach((l, i) => l.className = i < n ? 'r' : ''); world.lamps(n); if (count <= 0) { Input.level(); [...$('lights').children].forEach(l => l.className = 'g'); world.lamps(5, true); Sound.beep(true); setTimeout(() => $('lights').hidden = true, 900); show('drive'); if (Input.tilt.on && !tiltTold) { tiltTold = true; toast('Tilt to steer', 'Turn it like a steering wheel', 2400); } } }
       else { if (hold > 0) { hold -= dt; if (hold <= 0) { Input.level(); if (!net) toast('Go!', '', 700); } } if (hold > 0 && !net) acc = 0; else acc += dt; while (acc >= 1 / 120 && (mode === 'drive' || (mode === 'pause' && net))) { drive(1 / 120); acc -= 1 / 120; } }
       if (mode === 'done') { gl.render(scene, cam); return; }
       ghost.visible = lap > 0 && !race(); $('dgh').style.display = race() ? 'none' : ''; if (race()) drawField(dt); if (lap && !race()) { const s = P.where(lapT * P.lap / pole), g = T.at(s); pose(ghost, g.x, g.y, g.z, g.h, s); dot('dgh', g.x, g.z); const near = Math.hypot(g.x - me.x, g.z - me.z); ghost.userData.paint.opacity = Math.max(.04, Math.min(.5, (near - 4) / 22)); }
-      driverView(dt, clock); drawGuide(); if (S) { if (S.stun) cam.rotation.y += Math.sin((1.7 - S.stun) / 1.7 * Math.PI) * 1.1; drawSpy(dt); } hud(); Sound.drive(me, mode === 'drive' ? Input.read().gas : 0, true);
+      driverView(dt, clock); drawGuide(); if (S) { if (S.stun) cam.rotation.y += Math.sin((1.7 - S.stun) / 1.7 * Math.PI) * 1.1; drawSpy(dt); } hud(); Buzz.wheel(dt, mode === 'drive' ? me : null); Sound.drive(me, mode === 'drive' ? Input.read().gas : 0, true);
     }
     world.tick(cam, clock); gl.render(scene, cam);
   }
@@ -258,10 +258,27 @@
   built.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'track-' + i; b.innerHTML = '<svg aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="34" stroke-linejoin="round"/></svg><span></span>'; b.lastChild.textContent = t.def.name; drawMap(b.firstChild, t); b.onclick = () => { if (i === chosen) return; $('load').hidden = false; setTimeout(() => { loadTrack(i); $('load').hidden = true; }, 60); }; $('tracks').append(b); });
   const setKind = k => { kind = k; store('kind', k); $('kpole').setAttribute('aria-pressed', k === 'pole'); $('krace').setAttribute('aria-pressed', k === 'race'); if (T) $('how').textContent = howText(); $('kspy').setAttribute('aria-pressed', k === 'spy'); $('gtitle').hidden = k !== 'spy'; if (T) setTune(tune); }; $('kspy').onclick = () => setKind('spy'); $('gopen').onclick = $('gtitle').onclick = openGarage; $('kpole').onclick = () => setKind('pole'); $('krace').onclick = () => setKind('race'); setKind(kind);
   const guideText = () => $('guide').textContent = guideOn ? 'Hide road arrows' : 'Show road arrows'; $('guide').onclick = () => { guideOn = !guideOn; store('guide', guideOn ? 'on' : 'off'); guideText(); }; guideText();
-  $('go').onclick = start; $('again').onclick = () => { if (net) { endNet(); show('lobby'); drawLobby(); } else start(); }; $('restart').onclick = start; $('resume').onclick = pause; $('pbtn').onclick = pause; $('vbtn').onclick = flipView; $('mute').onclick = mute; const home = () => { if (net) endNet(); if (Net.live) Net.leave(); $('again').textContent = 'Go again'; Sound.drive(me, 0, false); demo = me.s; clearField(); show('title'); showBest(); }; $('quit').onclick = home; $('home').onclick = home; $('backon').onclick = () => { reset(); show('drive'); };
+  $('go').onclick = () => launch(); $('again').onclick = () => { if (net) { endNet(); show('lobby'); drawLobby(); } else launch(); }; $('restart').onclick = () => launch(); $('resume').onclick = pause; $('pbtn').onclick = pause; $('vbtn').onclick = flipView; $('mute').onclick = mute; const home = () => { if (net) endNet(); if (Net.live) Net.leave(); $('again').textContent = 'Go again'; Sound.drive(me, 0, false); demo = me.s; clearField(); show('title'); showBest(); }; $('quit').onclick = home; $('home').onclick = home; $('backon').onclick = () => { reset(); show('drive'); };
+  const buzzText = () => $('buzz').textContent = Buzz.on ? 'Wheel buzz off' : 'Wheel buzz on'; $('buzz').hidden = !Buzz.can; if (store('buzz') === 'off') Buzz.on = false; buzzText(); $('buzz').onclick = () => { Buzz.on = !Buzz.on; store('buzz', Buzz.on ? 'on' : 'off'); buzzText(); };
   $('flip').onclick = () => { Input.tilt.flip *= -1; $('flip').textContent = Input.tilt.flip < 0 ? 'Tilt is reversed' : 'Reverse tilt'; };
-  const tiltText = () => { const t = Input.tilt, s = !t.on ? 'Tilt: off' : t.gas ? 'Tilt: steer + gas' : 'Tilt: steer'; for (const id of ['tilt', 'tilt2']) { $(id).textContent = s; $(id).setAttribute('aria-pressed', t.on); } $('flip').hidden = $('level').hidden = !t.gas; $('pads').classList.toggle('tilt', t.on); $('pads').classList.toggle('lean', t.gas); };
-  const tiltBtn = async () => { const t = Input.tilt; if (t.on && !t.gas) { t.gas = true; Input.level(); $('tiltmsg').textContent = 'Tip the top away from you for gas, back toward you to brake. However you hold it at the start is steady speed.'; $('tiltmsg').hidden = false; } else if (t.on) { Input.disableTilt(); $('tiltmsg').hidden = true; } else { $('tilt').textContent = 'Checking…'; const why = await Input.enableTilt(); if (why) { $('tiltmsg').textContent = why === 'denied' ? (window.claude ? "Tilt doesn't work inside Claude. Open the web version in Safari." : 'Motion is blocked for this site. Close this tab, fully quit Safari, open the game again and tap Allow.') : why === 'silent' ? "This device isn't sending any tilt. Try reloading, or use the arrows on screen." : "This browser can't do tilt. Try Safari, or use the arrows on screen."; if (mode === 'pause') toast('No tilt', $('tiltmsg').textContent, 5000); $('tiltmsg').hidden = false; } else $('tiltmsg').hidden = true; } tiltText(); };
+  // tilt: 'steer' unless the player picked something else. Phones and tablets switch it on by themselves at the first tap of Drive,
+  // because Apple only lets a page ask for the motion sensor from a tap.
+  let want = Input.handheld && !window.claude ? store('tilt') || 'steer' : 'off', tiltBusy = null, tiltTold = false;
+  const tiltText = () => { const t = Input.tilt, s = { off: 'Tilt: off', steer: 'Tilt: steer', gas: 'Tilt: steer + gas' }[want]; for (const id of ['tilt', 'tilt2']) { $(id).textContent = s; $(id).setAttribute('aria-pressed', want !== 'off'); } $('flip').hidden = !t.on; $('level').hidden = !t.gas; $('pads').classList.toggle('tilt', t.on); $('pads').classList.toggle('lean', t.gas); };
+  const tiltWhy = why => why === 'denied' ? (window.claude ? "Tilt doesn't work inside Claude. Open the web version in Safari." : /Android/.test(navigator.userAgent) ? "Motion is blocked for this site. Allow motion sensors in your browser's site settings, then reload." : 'Motion is blocked for this site. Close this tab, fully quit Safari, open the game again and tap Allow.') : why === 'silent' ? "This device isn't sending any tilt. Try reloading, or use the arrows on screen." : "This browser can't do tilt. Try Safari, or use the arrows on screen.";
+  const tiltNote = s => { $('tiltmsg').textContent = s; $('tiltmsg').hidden = !s; };
+  function applyTilt() { // makes the sensor match what the player wants
+    const t = Input.tilt; if (tiltBusy) return tiltBusy; if (want === 'off') { Input.disableTilt(); tiltText(); return Promise.resolve(); }
+    const ready = () => { t.gas = want === 'gas'; if (t.gas) Input.level(); tiltText(); }; if (t.on) { ready(); return Promise.resolve(); }
+    return tiltBusy = Input.enableTilt().then(why => { tiltBusy = null; if (why) { want = 'off'; tiltNote(tiltWhy(why)); if (mode === 'pause') toast('No tilt', tiltWhy(why), 5000); tiltText(); } else ready(); });
+  }
+  const tiltBtn = async () => {
+    if (tiltBusy) return; want = { off: 'steer', steer: 'gas', gas: 'off' }[want]; const pick = want; tiltNote(''); $('tilt').textContent = $('tilt2').textContent = 'Checking…'; await applyTilt(); if (want !== pick) return; store('tilt', want);
+    if (want === 'gas') tiltNote('Tip the top away from you for gas, back toward you to brake. However you hold it at the start is steady speed.');
+  };
+  let launching = false;
+  async function launch() { if (launching) return; Sound.start(); if (want !== 'off' && !Input.tilt.on) { const p = applyTilt(); if (Input.asks()) { launching = true; await p; launching = false; } } start(); } // wait for the Allow box, then go
+  tiltText();
   // full screen: the browser's own where it exists (iPad, Android, computers), otherwise the Home Screen steps (iPhone)
   { const root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen, installed = navigator.standalone || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches, isFull = () => document.fullscreenElement || document.webkitFullscreenElement, can = ask && (document.fullscreenEnabled || document.webkitFullscreenEnabled), phone = /iPhone|iPod/.test(navigator.userAgent) && !window.claude;
     const marks = () => { for (const b of document.querySelectorAll('.fs')) b.hidden = installed || !(can || phone); $('full').textContent = isFull() ? 'Leave full screen' : 'Full screen'; };
@@ -274,7 +291,7 @@
   $('view').addEventListener('webglcontextlost', e => { e.preventDefault(); if (mode === 'drive' && !net) pause(); }); $('view').addEventListener('webglcontextrestored', () => { const keep = mode; if (keep === 'title') loadTrack(chosen); }); $('keys').hidden = coarse;
   try { if (sessionStorage.getItem('mlgf-tilt')) { $('tiltmsg').textContent = 'Tilt is allowed. Tap the button once more to switch it on.'; $('tiltmsg').hidden = !coarse; sessionStorage.removeItem('mlgf-tilt'); } } catch (e) {}
   for (const n of ['left', 'right', 'gas', 'brake', 'fire', 'use']) Input.pedal($('p' + n), n);
-  addEventListener('keydown', e => { if (e.repeat || (e.target.closest && e.target.closest('input'))) return; if (e.code === 'Escape' || e.code === 'KeyP') pause(); else if (e.code === 'KeyC') flipView(); else if (e.code === 'KeyM') band(); else if (e.code === 'KeyN') mute(); else if (e.code === 'KeyR' && mode === 'drive') reset(); else if (e.code === 'Enter' && mode === 'title' && e.target === document.body) start(); });
+  addEventListener('keydown', e => { if (e.repeat || (e.target.closest && e.target.closest('input'))) return; if (e.code === 'Escape' || e.code === 'KeyP') pause(); else if (e.code === 'KeyC') flipView(); else if (e.code === 'KeyM') band(); else if (e.code === 'KeyN') mute(); else if (e.code === 'KeyR' && mode === 'drive') reset(); else if (e.code === 'Enter' && mode === 'title' && e.target === document.body) launch(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'drive' && !net) pause(); });
   const showBest = () => { const b = parseFloat(store(bestKey())); $('rec').textContent = b ? 'Best lap here: ' + fmt(b) : ''; };
   for (let i = 0; i < 46; i++) { const s = document.createElement('i'); s.style.cssText = `left:${(i * 37) % 100}%;background:${['#e0301e', '#ffd21f', '#fff', '#2a56c6'][i % 4]};animation-delay:${(i % 13) * -.31}s;animation-duration:${2.6 + i % 5 * .4}s`; $('confetti').append(s); }
@@ -289,7 +306,7 @@
     if (!net && mode === 'lobby' && R.track !== chosen && $('load').hidden) { $('load').hidden = false; setTimeout(() => { if (Net.room && Net.room.track !== chosen) loadTrack(Net.room.track); $('load').hidden = true; }, 60); }
   }
   const info = () => { const n = $('lname').value.trim().slice(0, 12) || 'Driver'; store('name', n); return { name: n, paint, track: chosen }; };
-  const enter = async f => { Sound.start(); say('Connecting…'); $('lmake').disabled = $('ljoin').disabled = true; try { await f(); say(''); } catch (e) { say(WHY[e] || WHY.offline); } $('lmake').disabled = $('ljoin').disabled = false; drawLobby(); };
+  const enter = async f => { Sound.start(); if (want !== 'off' && !Input.tilt.on) applyTilt(); say('Connecting…'); $('lmake').disabled = $('ljoin').disabled = true; try { await f(); say(''); } catch (e) { say(WHY[e] || WHY.offline); } $('lmake').disabled = $('ljoin').disabled = false; drawLobby(); };
   $('lmake').onclick = () => enter(() => Net.make(info())); $('ljoin').onclick = () => enter(() => Net.join($('lcode').value, info())); $('lcode').addEventListener('keydown', e => { if (e.key === 'Enter') $('ljoin').click(); });
   built.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'ltrack-' + i; b.textContent = t.def.name; b.onclick = () => Net.send({ t: 'set', track: i }); $('ltracks').append(b); });
   PAINTS.forEach(([n, c], i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', n); b.innerHTML = carIcon(i); b.style.setProperty('--c', '#' + c.toString(16).padStart(6, '0')); b.onclick = () => Net.send({ t: 'me', name: store('name') || 'Driver', paint: i }); $('lpaints').append(b); });

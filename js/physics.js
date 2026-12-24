@@ -3,6 +3,8 @@
   const CAR = { top: 69, push: 11, brake: 23, grip: 20.5, windOn: 3.4, windOff: 6, reverse: 7, tightest: 9 }; // metres and seconds
   // a jet ski: slower, driftier, floaty, and it has no real brakes
   const SKI = { top: 42, push: 9, brake: 11, grip: 15, windOn: 3, windOff: 4.5, reverse: 4, tightest: 8, drift: 3.2, wide: 5, water: true };
+  // braking for you: from = how much help you must need, ahead = seconds it looks ahead, over = how much too fast (1 = perfect), push = how hard
+  const HELP = { from: .28, ahead: .2, over: 1.5, push: .35 };
   const RIDES = { car: CAR, jetski: SKI }, rideOf = T => RIDES[T.def.ride] || CAR;
   let tune = {}; // the player's chosen car, from garage-cars.js
   const wrap = Track.wrap;
@@ -11,7 +13,7 @@
     const p = T.at(s);
     return { x: p.x, y: p.y, z: p.z, h: p.h, dir: p.h, v: 0, steer: 0, i: Math.floor(((s % T.L) + T.L) % T.L / T.ds) % T.n, s: ((s % T.L) + T.L) % T.L, d: 0, slip: 0, grass: false, hit: 0, hitCool: 0, travelled: 0, boost: 1, gripUp: 1, up: 0, vy: 0, jumped: 0, landed: 0 };
   }
-  // input: {steer -1..1, gas 0..1, brake 0..1}; help: 0..1 from the adaptive coach
+  // input: {steer -1..1, gas 0..1, brake 0..1, auto: the game is driving}; help: 0..1 from the adaptive coach
   function step(c, T, input, help, pace, dt) {
     const base = rideOf(T), wet = base.water, CAR = wet ? base : Object.assign({}, base, { top: base.top * (tune.top || 1), push: base.push * (tune.push || 1), grip: base.grip * (tune.grip || 1), brake: base.brake * (tune.brake || 1) }), mud = wet ? 0 : tune.mud || 0, air = c.up > .05;
     // the wheel winds on slowly and springs back quickly, and slower still at speed, so a tap is a nudge
@@ -21,11 +23,12 @@
     const grip = CAR.grip * c.gripUp * (1 + help * .4) * (grass ? .5 + mud * .3 : 1);
     const here = T.at(c.s);
     let gas = input.gas, brake = input.brake;
-    // helper: eases off for you when you are far too fast for the next corner
+    // helper: a late grab at the brakes when you are far too fast for the corner you are arriving at.
+    // It steps in late and gently on purpose, so running wide and hitting a wall can still happen.
     c.helping = false;
-    if (help > .22 && c.v > 14) {
-      const ahead = T.at(c.s + c.v * .35), vi = Math.floor(((c.s + c.v * .35) % T.L) / T.ds) % T.n;
-      if (c.v > pace.v[vi] * (1.32 - help * .3) && ahead) { gas = 0; brake = Math.max(brake, .35 + help * .4); c.helping = true; }
+    if (help > HELP.from && c.v > 14) {
+      const auto = input.auto, vi = Math.floor(((c.s + c.v * (auto ? .35 : HELP.ahead)) % T.L) / T.ds) % T.n;
+      if (c.v > pace.v[vi] * (auto ? 1.02 : HELP.over - help * .3)) { c.helping = !input.brake; gas = 0; brake = Math.max(brake, auto ? .75 : HELP.push + help * .3); }
     }
     let a = 0;
     if (gas) a += Math.max(gas < 1 ? -2 : 0, accelAt(c.v / (c.boost * (.45 + .55 * gas)), CAR)) * c.boost * gas * (grass ? .4 + mud * .45 : 1) * (air ? .2 : 1);
@@ -75,5 +78,5 @@
     }
     c.y = T.at(c.s).y;
   }
-  window.Physics = { setCar(d) { tune = d || {}; }, CAR, SKI, rideOf, spawn, step, accelAt, pace: T => { const R = rideOf(T); return T.pace(R.grip * .88, R.brake * .72, v => accelAt(v, R), R.top - 1); } };
+  window.Physics = { HELP, setCar(d) { tune = d || {}; }, CAR, SKI, rideOf, spawn, step, accelAt, pace: T => { const R = rideOf(T); return T.pace(R.grip * .88, R.brake * .72, v => accelAt(v, R), R.top - 1); } };
 })();
