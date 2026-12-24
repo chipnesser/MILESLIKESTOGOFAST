@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Go Fast"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"></head><body>
 <title>Miles Likes to Go Fast</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=ad80aba9">
+<link rel="stylesheet" href="css/style.css?v=c041d9c9">
 <canvas id="view" aria-label="The race track"></canvas>
 <div id="load">Warming up the tyres…</div>
 <div id="nogl" hidden>This browser can't show 3D. Try Safari or Chrome.</div>
@@ -13,7 +13,7 @@
   <div id="tracks" class="row" role="group" aria-label="Track"></div>
   <div class="row" id="play"><button id="go" class="main" type="button">Drive</button><button id="kfriends" type="button" hidden><svg width="34" height="26" viewBox="0 0 34 26" fill="currentColor" aria-hidden="true"><circle cx="11" cy="7" r="6"/><circle cx="25" cy="9" r="4.6"/><path d="M0 26c0-7 4.500-11 11-11s11 4 11 11zM24.500 26c0-4-1-7-3-9 6-2.500 12.500 1 12.500 9z"/></svg>Race friends</button><div id="paints" role="group" aria-label="Car"></div></div>
   <p id="carname" class="small"></p>
-  <div class="row" id="opts"><button id="tilt" type="button" aria-pressed="false">Tilt: off</button><button id="gtitle" type="button" hidden>Garage</button><button id="full" class="fs" type="button" hidden>Full screen</button></div>
+  <div class="row" id="opts"><button id="tilt" type="button" aria-pressed="false">Tilt: off</button><button id="gtitle" type="button" hidden>Garage</button><button id="gfx" type="button"></button><button id="full" class="fs" type="button" hidden>Full screen</button></div>
   <div class="tunes" role="group" aria-label="Music"></div>
   <p id="tiltmsg" class="small" role="status" hidden></p>
   <p id="keys" class="small">Arrow keys: up is gas, down is brake, left and right steer. C changes the view, M stops the music.</p>
@@ -34,7 +34,7 @@
 </section>
 <div id="pads" hidden><button id="pleft" type="button" aria-label="Steer left">‹</button><button id="pright" type="button" aria-label="Steer right">›</button><button id="pbrake" type="button">Brake</button><button id="pgas" type="button">Gas</button><button id="pfire" type="button">Fire</button><button id="puse" type="button">Gadget</button></div>
 
-<section id="pause" class="panel" hidden><div><h2>Pit stop</h2><p id="lvl"></p><div class="row"><button id="resume" type="button">Keep driving</button><button id="backon" type="button">Put me back on track</button><button id="restart" type="button">Start over</button><button id="guide" type="button"></button><button id="mute" type="button">Car sounds off</button><button id="buzz" type="button" hidden>Wheel buzz off</button><button id="tilt2" type="button" hidden>Tilt: off</button><button id="level" type="button" hidden>Reset tilt angle</button><button id="flip" type="button" hidden>Reverse tilt</button><button id="quit" type="button">Main menu</button></div><div class="tunes" role="group" aria-label="Music"></div></div></section>
+<section id="pause" class="panel" hidden><div><h2>Pit stop</h2><p id="lvl"></p><p id="gfxd" class="small"></p><div class="row"><button id="resume" type="button">Keep driving</button><button id="backon" type="button">Put me back on track</button><button id="restart" type="button">Start over</button><button id="guide" type="button"></button><button id="mute" type="button">Car sounds off</button><button id="gfx2" type="button"></button><button id="buzz" type="button" hidden>Wheel buzz off</button><button id="tilt2" type="button" hidden>Tilt: off</button><button id="level" type="button" hidden>Reset tilt angle</button><button id="flip" type="button" hidden>Reverse tilt</button><button id="quit" type="button">Main menu</button></div><div class="tunes" role="group" aria-label="Music"></div></div></section>
 <section id="done" class="panel" hidden><div><div class="l"><h2 id="dh"></h2><p id="dp"></p><p id="dl"></p><div class="row"><button id="again" class="main" type="button">Go again</button><button id="gopen" type="button" hidden>Garage</button><button id="home" type="button">Main menu</button></div></div><ol id="db"></ol></div></section>
 <section id="lobby" class="panel" hidden><div><h2>Race friends</h2>
   <div id="lin"><label for="lname">Your name</label><input id="lname" maxlength="12" autocomplete="off" placeholder="First name or nickname"><button id="lmake" type="button">Start a new race</button><label for="lcode">Got a code?</label><div class="join"><input id="lcode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TURBO123"><button id="ljoin" type="button">Join</button></div></div>
@@ -45,31 +45,33 @@
 <div id="confetti" hidden></div>
 
 <script src="vendor/three.min.js"></script>
-<script src="js/tracks/road-america.js?v=ad80aba9"></script>
-<script src="js/tracks/laguna-seca.js?v=ad80aba9"></script>
-<script src="js/tracks/nurburgring.js?v=ad80aba9"></script>
-<script src="js/tracks/monaco.js?v=ad80aba9"></script>
-<script src="js/tracks/tokyo.js?v=ad80aba9"></script>
-<script src="js/tracks/jet-ski-bay.js?v=ad80aba9"></script>
-<script src="js/tracks/glenwood.js?v=ad80aba9"></script>
-<script src="js/tracks/riviera.js?v=ad80aba9"></script>
-<script src="js/track.js?v=ad80aba9"></script>
-<script src="js/physics.js?v=ad80aba9"></script>
-<script src="js/coach.js?v=ad80aba9"></script>
-<script src="js/input.js?v=ad80aba9"></script>
-<script src="js/buzz.js?v=ad80aba9"></script>
-<script src="js/music.js?v=ad80aba9"></script>
-<script src="js/sound.js?v=ad80aba9"></script>
-<script src="js/garage-cars.js?v=ad80aba9"></script>
-<script src="js/car.js?v=ad80aba9"></script>
-<script src="js/bike.js?v=ad80aba9"></script>
-<script src="js/city.js?v=ad80aba9"></script>
-<script src="js/canyon.js?v=ad80aba9"></script>
-<script src="js/riviera.js?v=ad80aba9"></script>
-<script src="js/world.js?v=ad80aba9"></script>
-<script src="js/bay.js?v=ad80aba9"></script>
-<script src="js/rivals.js?v=ad80aba9"></script>
-<script src="js/spy.js?v=ad80aba9"></script>
-<script src="js/net.js?v=ad80aba9"></script>
-<script src="js/game.js?v=ad80aba9"></script>
+<script src="js/tracks/road-america.js?v=c041d9c9"></script>
+<script src="js/tracks/laguna-seca.js?v=c041d9c9"></script>
+<script src="js/tracks/nurburgring.js?v=c041d9c9"></script>
+<script src="js/tracks/monaco.js?v=c041d9c9"></script>
+<script src="js/tracks/tokyo.js?v=c041d9c9"></script>
+<script src="js/tracks/jet-ski-bay.js?v=c041d9c9"></script>
+<script src="js/tracks/glenwood.js?v=c041d9c9"></script>
+<script src="js/tracks/riviera.js?v=c041d9c9"></script>
+<script src="js/track.js?v=c041d9c9"></script>
+<script src="js/physics.js?v=c041d9c9"></script>
+<script src="js/coach.js?v=c041d9c9"></script>
+<script src="js/input.js?v=c041d9c9"></script>
+<script src="js/buzz.js?v=c041d9c9"></script>
+<script src="js/music.js?v=c041d9c9"></script>
+<script src="js/sound.js?v=c041d9c9"></script>
+<script src="js/garage-cars.js?v=c041d9c9"></script>
+<script src="js/quality.js?v=c041d9c9"></script>
+<script src="js/looks.js?v=c041d9c9"></script>
+<script src="js/car.js?v=c041d9c9"></script>
+<script src="js/bike.js?v=c041d9c9"></script>
+<script src="js/city.js?v=c041d9c9"></script>
+<script src="js/canyon.js?v=c041d9c9"></script>
+<script src="js/riviera.js?v=c041d9c9"></script>
+<script src="js/world.js?v=c041d9c9"></script>
+<script src="js/bay.js?v=c041d9c9"></script>
+<script src="js/rivals.js?v=c041d9c9"></script>
+<script src="js/spy.js?v=c041d9c9"></script>
+<script src="js/net.js?v=c041d9c9"></script>
+<script src="js/game.js?v=c041d9c9"></script>
 </body></html>

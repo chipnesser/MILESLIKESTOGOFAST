@@ -5,7 +5,7 @@
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('mlgf-' + k); localStorage.setItem('mlgf-' + k, v); } catch (e) { return null; } };
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, coarse = matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 1; // true for an iPad with a keyboard attached too
   let gl; try { gl = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('nogl').hidden = false; $('title').hidden = true; return; }
-  let ratio = Math.min(devicePixelRatio || 1, 1.75); gl.setPixelRatio(ratio);
+  gl.setPixelRatio(Quality.ratio);
   const cam = new THREE.PerspectiveCamera(64, 1, .1, 3000);
   const PAINTS = CARS.map(c => [c.name, c.color]);
   let paint = Math.min(CARS.length - 1, Math.max(0, parseInt(store('paint') || '0', 10) || 0));
@@ -91,7 +91,7 @@
   }
   function startNet(go) {
     if (NAMES[go.track] && go.track !== chosen) loadTrack(go.track);
-    net = { at: go.at, boost: go.boost, spy: go.mode === 'spy', dash: go.mode === 'dash', sent: 0, sentN: 0, final: null, tick: 0 }; LAPS = net.dash ? 1 : T.def.laps || 3; best = null; lap = 1; lapT = 0; laps = []; crashes = offs = 0; raceT = 0; shown = ''; $('corner').classList.remove('on'); ghost.visible = false; $('confetti').hidden = true; const from = setNetField(go); if (net.spy) spyStart(); count = (net.at - Net.now()) / 1000; world.lamps(0); show('count'); hud(true); if (net.dash) toast('Cannonball run!', 'Flat out. First one there wins.', 4200); else toast('You start P' + from, lapWords() + (net.spy ? '. Grab the crates!' : '. Watch the lights!'), 4200);
+    net = { at: go.at, boost: go.boost, spy: go.mode === 'spy', dash: go.mode === 'dash', sent: 0, sentN: 0, final: null, tick: 0 }; LAPS = net.dash ? 1 : T.def.laps || 3; best = null; lap = 1; lapT = 0; laps = []; crashes = offs = 0; raceT = 0; shown = ''; $('corner').classList.remove('on'); ghost.visible = false; $('confetti').hidden = true; const from = setNetField(go); if (net.spy) spyStart(); count = (net.at - Net.now()) / 1000; world.lamps(0); show('count'); hud(true); dress(); if (net.dash) toast('Cannonball run!', 'Flat out. First one there wins.', 4200); else toast('You start P' + from, lapWords() + (net.spy ? '. Grab the crates!' : '. Watch the lights!'), 4200);
   }
   function netTick(dt) { // runs every frame of a friends race, even after you finish or while the menu is open
     const now = Net.now(); if (now < net.at) return; const t = (now - net.at) / 1000, bots = field.filter(a => !a.human), pals = field.filter(a => a.human), host = Net.host, racing = net.final == null;
@@ -138,8 +138,12 @@
     clearField();
     if (scene) scene.traverse(o => { let p = o; while (p) { if (p.userData.keep) return; p = p.parent; } if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (m.map) m.map.dispose(); m.dispose(); } });
     chosen = i; store('track', NAMES[i]); T = built[i]; P = Physics.pace(T); LAPS = T.def.laps || 3; for (const r of Object.values(RIGS)) r.pit.visible = false; ({ car, ghost, pit } = RIGS[T.def.ride || 'car']); scene = new THREE.Scene(); world = World.build(T, scene); scene.add(cam, car, ghost, sprayM); ghost.visible = false; guide = makeGuide(); scene.add(guide);
-    me = Physics.spawn(T, -140); demo = T.L - 120; cut = 0; shot = -1; drawMap($('map'), T); { const w = $('map').viewBox.baseVal, u = Math.max(w.width / 118, w.height / 154); $('dme').setAttribute('r', u * 5.5); $('dme').setAttribute('stroke-width', u * 1.5); $('dgh').setAttribute('r', u * 4.2); } [...$('tracks').children].forEach((b, j) => b.setAttribute('aria-pressed', j === i)); $('how').textContent = howText(); showBest(); setTune(tune);
+    me = Physics.spawn(T, -140); demo = T.L - 120; cut = 0; shot = -1; drawMap($('map'), T); { const w = $('map').viewBox.baseVal, u = Math.max(w.width / 118, w.height / 154); $('dme').setAttribute('r', u * 5.5); $('dme').setAttribute('stroke-width', u * 1.5); $('dgh').setAttribute('r', u * 4.2); } [...$('tracks').children].forEach((b, j) => b.setAttribute('aria-pressed', j === i)); $('how').textContent = howText(); showBest(); setTune(tune); dress();
   }
+  // --- graphics level: see quality.js and looks.js
+  function dress() { const pits = Object.values(RIGS).map(r => r.pit).concat(Object.values(PITS)), all = Object.values(RIGS).map(r => r.car).concat(pits, ...Object.values(packs), Object.values(spare), typeof bodies === 'undefined' ? [] : Object.values(bodies)); Looks.apply(gl, scene, world, pits); Looks.reflect(gl, scene, T, [car, ghost, guide].concat(field.map(a => a.model)), all); Quality.settle(.9); }
+  Quality.on(what => { gl.setPixelRatio(Quality.ratio); resize(); if (what === 'level' && scene) dress(); gfxText(); });
+  const gfxText = () => { for (const id of ['gfx', 'gfx2']) $(id).textContent = Quality.label(); $('gfxd').textContent = Quality.detail(); };
   // --- arrows on the road: green go, yellow ease off, red brake
   const GN = 15, GM = new THREE.Matrix4(), GC = [0x2ee66b, 0xffd21f, 0xff3524].map(c => new THREE.Color(c));
   let guideOn = store('guide') !== 'off';
@@ -158,7 +162,7 @@
   function show(m) { mode = m; $('title').hidden = m !== 'title'; $('hud').hidden = !(m === 'count' || m === 'drive' || m === 'pause'); $('pause').hidden = m !== 'pause'; $('done').hidden = m !== 'done'; $('lobby').hidden = m !== 'lobby'; $('restart').hidden = !!net; $('pads').hidden = !coarse || !(m === 'count' || m === 'drive'); $('pads').classList.toggle('tilt', Input.tilt.on); document.body.dataset.mode = m; Sound.band(m === 'drive' || m === 'count' ? .5 : m === 'pause' ? .14 : .3); strip(); }
   function setTimes() { const p = P.lap * Coach.poleFactor(); if (!pole || p < pole) { pole = p; times = GAPS.map(g => p * g); } }
   function start() {
-    Sound.start(); pole = 0; setTimes(); best = null; lap = 0; lapT = 0; laps = []; crashes = offs = 0; me = Physics.spawn(T, -140); gridX = 140; raceT = 0; let from = 0; if (race()) { from = setField(); lap = 1; if (spy()) spyStart(); } else clearField(); $('gopen').hidden = true; count = 4.2; shown = ''; $('corner').classList.remove('on'); ghost.visible = false; world.lamps(0); show('count'); hud(true);
+    Sound.start(); pole = 0; setTimes(); best = null; lap = 0; lapT = 0; laps = []; crashes = offs = 0; me = Physics.spawn(T, -140); gridX = 140; raceT = 0; let from = 0; if (race()) { from = setField(); lap = 1; if (spy()) spyStart(); } else clearField(); $('gopen').hidden = true; count = 4.2; shown = ''; $('corner').classList.remove('on'); ghost.visible = false; world.lamps(0); show('count'); hud(true); if (race()) dress();
     $('polek').textContent = race() ? 'Car ahead' : 'Pole'; if (race()) toast('You start P' + from, lapWords() + (spy() ? '. Grab the crates!' : '. Go get them!'), 3200); else toast(lapWords() + ' to take pole', 'Beat ' + RIVALS[0] + ': ' + fmt(pole), 3200);
   }
   function endLap() {
@@ -238,12 +242,12 @@
   function strip() { const t = $('title'), up = mode === 'title' && innerWidth <= 700 && innerWidth < innerHeight ? t.offsetTop + 16 : 0; if (up > 40) cam.setViewOffset(innerWidth, innerHeight, 0, (innerHeight - up) / 2, innerWidth, innerHeight); else if (cam.view) cam.clearViewOffset(); } // on a phone held upright, aim the demo at the strip above the menu
   function resize() { strip(); const w = innerWidth, h = innerHeight; gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize();
-  let last = performance.now(), acc = 0, slow = 0, frames = 0;
+  let last = performance.now(), acc = 0;
   function frame(now) {
     requestAnimationFrame(frame); let dt = Math.min(.1, (now - last) / 1000); last = now; clock += dt;
     if (mode === 'pause' && !net) { gl.render(scene, cam); return; }
     if (net) netTick(dt);
-    if (++frames > 90 && dt > .026) { if (++slow > 70 && ratio > .8) { ratio *= .8; gl.setPixelRatio(ratio); resize(); slow = 0; } } else slow = Math.max(0, slow - .5); // soften the picture on slower tablets
+    if ($('load').hidden) Quality.feed(dt, mode === 'drive', clock); // turn the graphics up or down to suit the device
     if (mode === 'title' || mode === 'done' || mode === 'lobby') { film(calm ? dt * .4 : dt, clock); if (net) drawField(dt); }
     else {
       if (mode === 'count') { const b = Math.ceil(count); count = net ? (net.at - Net.now()) / 1000 : count - dt; const n = Math.max(0, Math.min(5, Math.floor((4.2 - count) / .75))); if (Math.ceil(count) !== b && count > 0 && count < 4) Sound.beep(false); $('lights').hidden = false; [...$('lights').children].forEach((l, i) => l.className = i < n ? 'r' : ''); world.lamps(n); if (count <= 0) { Input.level(); [...$('lights').children].forEach(l => l.className = 'g'); world.lamps(5, true); Sound.beep(true); setTimeout(() => $('lights').hidden = true, 900); fall = null; safe = 0; show('drive'); if (Input.tilt.on && !tiltTold) { tiltTold = true; toast('Tilt to steer', 'Turn it like a steering wheel', 2400); } } }
@@ -252,16 +256,16 @@
       ghost.visible = lap > 0 && !race(); $('dgh').style.display = race() ? 'none' : ''; if (race()) drawField(dt); if (lap && !race()) { const s = P.where(lapT * P.lap / pole), g = T.at(s); pose(ghost, g.x, g.y, g.z, g.h, s); dot('dgh', g.x, g.z); const near = Math.hypot(g.x - me.x, g.z - me.z); ghost.userData.paint.opacity = Math.max(.04, Math.min(.5, (near - 4) / 22)); }
       driverView(dt, clock); drawGuide(); if (S) { if (S.stun) cam.rotation.y += Math.sin((1.7 - S.stun) / 1.7 * Math.PI) * 1.1; drawSpy(dt); } hud(); me.tone = onBike() ? 1.8 : 1; Buzz.wheel(dt, mode === 'drive' ? me : null); Sound.drive(me, mode === 'drive' ? Input.read().gas : 0, true);
     }
-    world.tick(cam, clock); gl.render(scene, cam);
+    { const t = mode === 'title' || mode === 'done' || mode === 'lobby', p = t ? T.at(demo) : me; Looks.follow(world, p.x, p.y, p.z, p.h); } world.tick(cam, clock); gl.render(scene, cam);
   }
   // --- buttons
   const bodies = { [paint]: RIGS.car.car };
   function repaint(i) {
-    paint = i; store('paint', i); Physics.setCar(CARS[i].drive); if (!bodies[i]) { bodies[i] = CarModel.exterior(CARS[i]); bodies[i].userData.keep = true; } const old = RIGS.car.car; RIGS.car.car = bodies[i]; if (old !== bodies[i] && scene) { scene.remove(old); if (car === old) { car = bodies[i]; scene.add(car); } } { const was = RIGS.car.pit, now = PITS[CARS[i].bike ? 'bike' : 'car']; if (was !== now) { RIGS.car.pit = now; if (pit === was) pit = now; now.visible = was.visible; was.visible = false; } } for (const l of PITS.car.userData.lid) l.visible = !CARS[i].open; $('carname').textContent = CARS[i].name + ': ' + CARS[i].tag.toLowerCase();
-    for (const r of Object.values(RIGS)) { r.car.userData.paint.color.set(PAINTS[i][1]); r.pit.userData.paint.color.set(PAINTS[i][1]); } [...$('paints').children].forEach((b, j) => b.setAttribute('aria-pressed', j === i)); }
+    paint = i; store('paint', i); Physics.setCar(CARS[i].drive); let fresh = false; if (!bodies[i]) { bodies[i] = CarModel.exterior(CARS[i]); bodies[i].userData.keep = true; fresh = !!scene; } const old = RIGS.car.car; RIGS.car.car = bodies[i]; if (old !== bodies[i] && scene) { scene.remove(old); if (car === old) { car = bodies[i]; scene.add(car); } } { const was = RIGS.car.pit, now = PITS[CARS[i].bike ? 'bike' : 'car']; if (was !== now) { RIGS.car.pit = now; if (pit === was) pit = now; now.visible = was.visible; was.visible = false; } } for (const l of PITS.car.userData.lid) l.visible = !CARS[i].open; $('carname').textContent = CARS[i].name + ': ' + CARS[i].tag.toLowerCase();
+    for (const r of Object.values(RIGS)) { r.car.userData.paint.color.set(PAINTS[i][1]); r.pit.userData.paint.color.set(PAINTS[i][1]); } [...$('paints').children].forEach((b, j) => b.setAttribute('aria-pressed', j === i)); if (fresh) dress(); }
   const carIcon = i => `<svg viewBox="0 0 96 36" aria-hidden="true"><path fill="currentColor" d="${CarModel.outline(CARS[i])}"/></svg>`;
   PAINTS.forEach(([n, c], i) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'paint-' + i; b.setAttribute('aria-label', n + ', ' + CARS[i].tag); b.innerHTML = carIcon(i); b.style.setProperty('--c', '#' + c.toString(16).padStart(6, '0')); b.onclick = () => repaint(i); $('paints').append(b); }); repaint(paint);
-  const flipView = () => { view = view === 'chase' ? 'cockpit' : 'chase'; store('view', view); }, pause = () => { if (mode === 'drive') { Sound.drive(me, 0, false); $('lvl').textContent = 'Challenge level ' + (1 + Math.round(Coach.level * 9)) + ' of 10. It moves with your driving.' + (net ? ' The race is still going!' : ''); show('pause'); $('resume').focus(); } else if (mode === 'pause') show('drive'); };
+  const flipView = () => { view = view === 'chase' ? 'cockpit' : 'chase'; store('view', view); }, pause = () => { if (mode === 'drive') { Sound.drive(me, 0, false); $('lvl').textContent = 'Challenge level ' + (1 + Math.round(Coach.level * 9)) + ' of 10. It moves with your driving.' + (net ? ' The race is still going!' : ''); gfxText(); show('pause'); $('resume').focus(); } else if (mode === 'pause') show('drive'); };
   const mute = () => { soundOff = !soundOff; store('sfx', soundOff ? 'off' : 'on'); Sound.mute(soundOff); $('mute').textContent = soundOff ? 'Car sounds on' : 'Car sounds off'; };
   // music: "Match the track", one song, or off
   const HOME = { jetSkiBay: 'boat-drinks', tokyo: 'neon-rain' }, TUNES = [['match', 'Match track'], ...Music.SONGS.map(s => [s.id, s.name]), ['off', 'Off']]; let tune = store('tune') || (store('music') === 'off' ? 'off' : 'match'), lastTune = 'match'; if (!TUNES.some(t => t[0] === tune)) tune = 'match';
@@ -273,6 +277,7 @@
   const guideText = () => $('guide').textContent = guideOn ? 'Hide road arrows' : 'Show road arrows'; $('guide').onclick = () => { guideOn = !guideOn; store('guide', guideOn ? 'on' : 'off'); guideText(); }; guideText();
   $('go').onclick = () => launch(); $('again').onclick = () => { if (net) { endNet(); show('lobby'); drawLobby(); } else launch(); }; $('restart').onclick = () => launch(); $('resume').onclick = pause; $('pbtn').onclick = pause; $('vbtn').onclick = flipView; $('mute').onclick = mute; const home = () => { if (net) endNet(); if (Net.live) Net.leave(); $('again').textContent = 'Go again'; Sound.drive(me, 0, false); demo = me.s; clearField(); show('title'); showBest(); }; $('quit').onclick = home; $('home').onclick = home; $('backon').onclick = () => { reset(); show('drive'); };
   const buzzText = () => $('buzz').textContent = Buzz.on ? 'Wheel buzz off' : 'Wheel buzz on'; $('buzz').hidden = !Buzz.can; if (store('buzz') === 'off') Buzz.on = false; buzzText(); $('buzz').onclick = () => { Buzz.on = !Buzz.on; store('buzz', Buzz.on ? 'on' : 'off'); buzzText(); };
+  $('gfx').onclick = $('gfx2').onclick = () => { Quality.next(); }; gfxText();
   $('flip').onclick = () => { Input.tilt.flip *= -1; $('flip').textContent = Input.tilt.flip < 0 ? 'Tilt is reversed' : 'Reverse tilt'; };
   // tilt: 'steer' unless the player picked something else. Phones and tablets switch it on by themselves at the first tap of Drive,
   // because Apple only lets a page ask for the motion sensor from a tap.

@@ -27,8 +27,8 @@
     if (spec.rally) { mesh(box(1.3, .05, .3), paint, 0, 1.5, 1.5, G); mesh(box(.9, .1, .12), dark, 0, 1.52, -.12, G); if (!ghost) for (const x of [-.32, 0, .32]) mesh(box(.2, .13, .05), lit(0xfff6d8), x, 1.53, -.19, G); for (const s of [-1, 1]) mesh(box(.3, .3, .03), dark, s * .84, .26, 1.72, G); }
     const wheels = [], r = spec.rally ? .38 : .35, tyre = new THREE.CylinderGeometry(r, r, .27, 14), rim = new THREE.CylinderGeometry(r * .66, r * .66, .28, spec.open || spec.rally ? 6 : 5), wx = B[2][1] - .1;
     for (const [x, z] of [[-wx, -1.3], [wx, -1.3], [-wx, 1.3], [wx, 1.3]]) { const w = new THREE.Group(); w.position.set(x, r, z); const spin = new THREE.Group(); w.add(spin); mesh(tyre, dark, 0, 0, 0, spin).rotation.z = Math.PI / 2; if (!ghost) mesh(rim, lam(0xc9d0d6), 0, 0, 0, spin).rotation.z = Math.PI / 2; G.add(w); wheels.push({ w, spin, front: z < 0 }); }
-    if (!ghost) { const sh = mesh(new THREE.PlaneGeometry(2.7, 5), new THREE.MeshBasicMaterial({ color: 0x0a1218, transparent: true, opacity: .4, depthWrite: false }), .3, .07, .1, G); sh.rotation.x = -Math.PI / 2; }
-    G.userData = { wheels, paint, roll(d, steer) { for (const q of wheels) { q.spin.rotation.x -= d / r; if (q.front) q.w.rotation.y = -steer * .4; } } };
+    if (!ghost) { const sh = mesh(new THREE.PlaneGeometry(2.7, 5), new THREE.MeshBasicMaterial({ color: 0x0a1218, transparent: true, opacity: .4, depthWrite: false }), .3, .07, .1, G); sh.name = 'blob'; sh.rotation.x = -Math.PI / 2; }
+    G.userData = { wheels, paint, glass, roll(d, steer) { for (const q of wheels) { q.spin.rotation.x -= d / r; if (q.front) q.w.rotation.y = -steer * .4; } } };
     return G;
   }
   // a side-on outline for the menu buttons

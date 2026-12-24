@@ -31,6 +31,7 @@ Tilt on an iPad needs the game to be on an https web address (GitHub Pages works
 - `js/buzz.js` the wheel buzz on Android phones
 - `js/music.js` plays the soundtracks (alt rock, reggae, neon synth); the notes are in `tools/`
 - `js/spy.js` spy mode rules and the garage
+- `js/quality.js` turns the graphics up or down to suit the device; `js/looks.js` the extras it switches on (shadows, reflections, road grain, grass)
 - `js/net.js` racing friends; the server address is at the top
 - `server/` the small Cloudflare Worker that passes messages between players
 - `js/game.js` menus, laps, timing, cameras

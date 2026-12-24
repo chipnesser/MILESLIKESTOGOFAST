@@ -8,7 +8,7 @@
     for (let i = from; i <= to; i += every) { const q = ((i % T.n) + T.n) % T.n, cx = Math.cos(T.h[q]), sx = Math.sin(T.h[q]); rows.push([a, b].map(d => [T.x[q] + cx * d, T.y[q] + dy, T.z[q] + sx * d])); }
     for (let r = 0; r < rows.length - 1; r++) { const [p, q] = rows[r], [s, t] = rows[r + 1]; v.push(...p, ...q, ...s, ...q, ...t, ...s); const c = color(r * every + from); for (let k = 0; k < 6; k++) cs.push(c.r, c.g, c.b); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cs, 3)); g.computeVertexNormals();
-    return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(g, Looks.grain(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }))); m.userData.flat = true; return m;
   }
   function sign(text, w, h, bg, fg, sub) {
     const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -21,7 +21,7 @@
     seed = 7; const look = T.def.look, HW = T.hw, WALL = T.wall, haze = look.haze || 0xcfe4ea, city = look.city, night = city === 'night', sk = (look.sky || [haze, 0x2980d6]).map(C);
     const sea = (x, z) => { if (!T.def.sea) return false; const [e, n, c] = T.def.sea; return e * (x + T.def.origin[0]) + n * (T.def.origin[1] - z) > c; };
     scene.background = C(haze); scene.fog = new THREE.Fog(haze, 260, 1150);
-    scene.add(night ? new THREE.HemisphereLight(0xb9a8ff, 0x5a3a78, .8) : new THREE.HemisphereLight(0xdff1ff, 0x6d7a42, .72)); const sun = new THREE.DirectionalLight(night ? 0xff9bd8 : 0xfff0cf, night ? .35 : .78); sun.position.set(-.55, .7, .35); scene.add(sun);
+    const hemi = night ? new THREE.HemisphereLight(0xb9a8ff, 0x5a3a78, .8) : new THREE.HemisphereLight(0xdff1ff, 0x6d7a42, .72); scene.add(hemi); const sun = new THREE.DirectionalLight(night ? 0xff9bd8 : 0xfff0cf, night ? .35 : .78); sun.position.set(-.55, .7, .35); scene.add(sun);
     // sky dome with a real gradient, plus chunky clouds
     const sky = new THREE.Mesh(new THREE.SphereGeometry(1700, 24, 14), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { lo: { value: look.sky ? sk[0] : new THREE.Color(.81, .894, .918) }, hi: { value: look.sky ? sk[1] : new THREE.Color(.16, .5, .84) }, sunny: { value: night ? 0 : 1 } }, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 lo,hi;uniform float sunny;varying vec3 p;void main(){float h=clamp(p.y*1.9,0.,1.);vec3 c=mix(lo,hi,pow(h,.7));float s=max(0.,dot(normalize(p),normalize(vec3(-.55,.42,.35))));c+=vec3(1.,.8,.45)*(pow(s,350.)*1.2+pow(s,9.)*.16)*sunny;c+=(1.-sunny)*vec3(1.,.96,.85)*smoothstep(.9985,.9989,s);gl_FragColor=vec4(c,1.);}' }));
     sky.renderOrder = -5; scene.add(sky);
@@ -36,7 +36,7 @@
     const cell = T.L > 5000 ? 16 : 13, nx = Math.ceil((x1 - x0) / cell), nz = Math.ceil((z1 - z0) / cell), H = [], pos = [], col = [], [G1, G2, G3] = look.grass.map(C), t = new THREE.Color();
     for (let i = 0; i <= nx; i++) { H.push([]); for (let j = 0; j <= nz; j++) H[i].push(ground(x0 + i * cell, z0 + j * cell).y); }
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const p = (a, b) => [x0 + a * cell, H[a][b], z0 + b * cell]; for (const tr of [[[i, j], [i, j + 1], [i + 1, j]], [[i + 1, j], [i, j + 1], [i + 1, j + 1]]]) { const n = noise(i * 9, j * 9) / 22 + .5; t.copy(G2).lerp(G1, Math.max(0, Math.min(1, n + ran(-.15, .15)))).lerp(G3, rnd() * .18); for (const q of tr) { pos.push(...p(...q)); col.push(t.r, t.g, t.b); } } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); { const land = new THREE.Mesh(g, Looks.grain(new THREE.MeshLambertMaterial({ vertexColors: true }))); land.userData.flat = true; scene.add(land); }
     // road, verge, lines and kerbs
     const [r1, r2] = (look.road || [0x4a4f57, 0x454a52]).map(C), [v1, v2] = look.verge.map(C), white = C(0xf7f7f2), red = C(0xe0301e);
     scene.add(strip(T, -HW, HW, .03, i => i % 8 < 4 ? r1 : r2));
@@ -85,7 +85,8 @@
     if (T.def.barn) { const p = T.at(at(T.def.barn[0]).b + T.def.barn[1] - 30), x = p.x - Math.cos(p.h) * 75, z = p.z - Math.sin(p.h) * 75, y = ground(x, z).y, G = new THREE.Group(); mesh(box(12, 8, 18), lam(0xb5291c), 0, 4, 0, G); const roof = mesh(new THREE.CylinderGeometry(.1, 8.6, 5, 4), lam(0xe9edf0), 0, 10.4, 0, G); roof.rotation.y = Math.PI / 4; roof.scale.z = 1.35; mesh(new THREE.CylinderGeometry(2.6, 2.6, 14, 12), lam(0xd5dce0), 10, 7, -4, G); mesh(new THREE.SphereGeometry(2.6, 12, 6), lam(0x9fb0ba), 10, 14, -4, G); G.position.set(x, y - .5, z); scene.add(G); }
     if (T.def.castle) { const [ex, no] = T.def.castle, x = ex - T.def.origin[0], z = T.def.origin[1] - no, y = ground(x, z).y + 40, st = lam(0xa9a196), rf = lam(0x4b4f57), G = new THREE.Group(); // a ruined castle on its hill
       const hill = mesh(new THREE.ConeGeometry(150, 90, 14), lam(0x44783a), 0, -40, 0, G); hill.scale.y = 1; mesh(new THREE.CylinderGeometry(9, 10, 40, 10), st, 0, 18, 0, G); mesh(new THREE.ConeGeometry(11, 13, 10), rf, 0, 44, 0, G); for (const [a, b, h] of [[-26, 12, 20], [24, 14, 17], [16, -22, 23]]) { mesh(new THREE.CylinderGeometry(5, 5.6, h, 8), st, a, h / 2 - 4, b, G); mesh(new THREE.ConeGeometry(6.4, 7, 8), rf, a, h - .5, b, G); } mesh(box(52, 11, 3), st, -1, 1, 14, G); mesh(box(3, 11, 38), st, 20, 1, -4, G); G.position.set(x, y, z); scene.add(G); }
-    return { lamps(n, go) { lamps.forEach((l, i) => l.material.color.set(go ? 0x2dff6a : i < n ? 0xff2a1f : 0x3a1512)); }, tick(cam, t) { sky.position.copy(cam.position); clouds.position.set(cam.position.x * .8, 0, cam.position.z * .8); clouds.rotation.y = t * .002; if (alive) alive(t); cows.forEach((c, i) => { c.children[3].rotation.x = Math.max(0, Math.sin(t * .6 + i)) * .5; }); } };
+    const tufts = city ? null : Looks.grass(T, scene, C, look.verge.concat(look.grass));
+    return { sun: night ? null : sun, hemi, grass: tufts, lamps(n, go) { lamps.forEach((l, i) => l.material.color.set(go ? 0x2dff6a : i < n ? 0xff2a1f : 0x3a1512)); }, tick(cam, t) { sky.position.copy(cam.position); clouds.position.set(cam.position.x * .8, 0, cam.position.z * .8); clouds.rotation.y = t * .002; if (alive) alive(t); cows.forEach((c, i) => { c.children[3].rotation.x = Math.max(0, Math.sin(t * .6 + i)) * .5; }); } };
   }
   window.World = { build, strip, sign, C, wave: () => 0 };
 })();
