@@ -2,7 +2,7 @@
 import sys, numpy as np
 from scipy.signal import lfilter, fftconvolve, butter, sosfilt
 from scipy.io import wavfile
-SR=44100; BPM=86; B=60/BPM; BARS=28; rng=np.random.default_rng(4); N=int((BARS*4*B+4)*SR); L=np.zeros(N); R=np.zeros(N); wetL=np.zeros(N); wetR=np.zeros(N)
+SR=44100; BPM=86; B=60/BPM; BARS=32; rng=np.random.default_rng(4); N=int((BARS*4*B+4)*SR); L=np.zeros(N); R=np.zeros(N); wetL=np.zeros(N); wetR=np.zeros(N)
 f=lambda m:440*2**((m-69)/12)
 def put(x,t,vol,pan=0,wet=.2):
     i=int(max(0,t)*SR); x=x[:max(0,N-i)]*vol; l=np.cos((pan+1)*np.pi/4); r=np.sin((pan+1)*np.pi/4)
@@ -16,7 +16,7 @@ def body(x): return x*.7+lp(hp(x,90),240)*.8
 def human(s=.007): return rng.normal(0,s)
 # chord shapes: bass, then four strings
 CH={'G':(43,[55,59,62,67]),'Bm':(47,[54,59,62,66]),'C':(48,[55,60,62,67]),'D':(50,[57,60,62,67]),'Em':(40,[55,59,62,66]),'A':(45,[55,59,61,64]),'Am':(45,[55,60,64,67]),'F':(41,[57,60,64,67])}
-FORM=['G','Bm','C','D']*2+['Em','A','C','G']*2+['G','Bm','C','D']*2+['Am','D','F','G']
+FORM=['G','Bm','C','D']*2+['Em','A','C','G']*2+['G','Bm','C','D']*2+['Am','D','F','G']+['C','D','Em','G']
 PICK=[(0,0,.9),(1,2,.45),(1.5,3,.55),(2,-1,.75),(2.5,1,.42),(3,3,.5),(3.5,2,.4)]
 swing=lambda b:b+(.05 if abs(b%1-.5)<.01 else 0)
 for bar,c in enumerate(FORM):
@@ -40,7 +40,8 @@ for bar,c in enumerate(FORM):
 # the tune: a round, whistled lead that slides between notes. (bar, beat, note, beats)
 TUNE=[(8,1,71,1.5),(8,2.5,74,1.5),(9,.5,73,1),(9,1.5,69,2.5),(10,1,67,1),(10,2,69,1),(10,3,71,1),(11,0,74,3.5),(12,1,76,1.5),(12,2.5,74,1),(12,3.5,71,.5),(13,0,69,3),(14,1,67,1),(14,2,64,1),(14,3,67,1),(15,0,67,3.5),
  (17,1,74,1),(17,2,76,.5),(17,2.5,78,1.5),(18,0,79,2),(18,2,76,2),(19,0,74,1.5),(19,1.5,72,.5),(19,2,69,2),(20,1,71,1.5),(20,2.5,74,1.5),(21,.5,78,1),(21,1.5,74,2.5),(22,1,72,1),(22,2,74,1),(22,3,76,1),(23,0,74,3.5),
- (24,1,72,1),(24,2,76,1),(24,3,79,1),(25,0,78,1.5),(25,1.5,74,2),(26,0,76,1),(26,1,77,1),(26,2,76,1),(26,3,72,1),(27,0,71,3.6)]
+ (24,1,72,1),(24,2,76,1),(24,3,79,1),(25,0,78,1.5),(25,1.5,74,2),(26,0,76,1),(26,1,77,1),(26,2,76,1),(26,3,72,1),(27,0,71,3.6),
+ (28,1,76,1.5),(28,2.5,74,1.5),(29,.5,73,1),(29,1.5,69,2),(30,0,71,1.5),(30,1.5,74,2),(31,0,67,4)]
 n=N; pitch=np.zeros(n); amp=np.zeros(n); 
 for bar,b,m,d in TUNE:
     i=int((bar*4+b)*B*SR); j=int((bar*4+b+d)*B*SR); pitch[i:]=m; e=np.ones(j-i); a=int(.07*SR); r=int(.16*SR); e[:a]=np.linspace(0,1,a); e[-r:]=np.linspace(1,0,r); amp[i:j]=np.maximum(amp[i:j],e)
