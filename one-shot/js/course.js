@@ -7,6 +7,7 @@
     { v: 14, lip: 35, t: 1.65, name: 'Golden Gap' }, { v: 14, lip: 35, t: 1.7, name: 'Twin One' }, { v: 14, lip: 35, t: 1.7, name: 'Twin Two' }, { v: 14.5, lip: 37, t: 1.8, name: 'Sea Breeze' },
     { v: 13.5, lip: 31, t: 1.5, name: 'Quick Hit' }, { v: 15, lip: 39, t: 1.95, name: 'Pelican' }, { v: 15, lip: 38, t: 1.95, name: 'Last Light' }, { v: 17, lip: 43, t: 2.5, name: 'The One', deep: 1, big: true }
   ];
+  const bend = x => Math.sin(x * .0165 + .4) * 15 + Math.sin(x * .0071 + 1.2) * 17, turn = x => Math.atan2(bend(x + .5) - bend(x - .5), 1);
   function build() {
     const P = [[0, 0]]; let x = 0, y = 0; const to = (a, b) => { P.push([x = a, y = b]); };
     const line = (len, a) => { for (let s = 0; s < len; s += .5) to(x + Math.cos(a) * .5, y + Math.sin(a) * .5); };
@@ -23,7 +24,7 @@
     // the natural hillside under the dirt: never above the trail
     const lo = new Float64Array(n + 1), base = new Float64Array(n + 1), W = 44; for (let i = 0; i <= n; i++) { let m = 1e9; for (let k = -W; k <= W; k += 2) m = Math.min(m, h[Math.max(0, Math.min(n, i + k))]); lo[i] = m; } for (let i = 0; i <= n; i++) { let t = 0, c = 0; for (let k = -W; k <= W; k += 2) { t += lo[Math.max(0, Math.min(n, i + k))]; c++; } base[i] = Math.min(h[i], t / c); }
     const at = arr => q => { const f = Math.max(0, Math.min(n - 1.001, q / DX)), i = Math.floor(f); return arr[i] + (arr[i + 1] - arr[i]) * (f - i); }, H = at(h);
-    return { L, swap, end: L - 34, jumps, h: H, base: at(base), slope: q => Math.atan2(H(q + .3) - H(q - .3), .6), G };
+    return { L, bend, turn, swap, end: L - 34, jumps, h: H, base: at(base), slope: q => Math.atan2(H(q + .3) - H(q - .3), .6), G };
   }
   window.Course = { build };
 })();

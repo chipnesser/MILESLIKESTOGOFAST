@@ -12,7 +12,9 @@ A mountain bike trick run: twelve jumps, one bike swap, one take. By Chip and Mi
 - `js/course.js` the jumps. Change the list at the top to change the run.
 - `js/ride.js` the rules and scoring, with no graphics
 - `js/rider.js` the bike and rider, `js/scene.js` the hillside, `js/sound.js` sounds and music
-- `js/main.js` camera, buttons and slate
+- `js/camera.js` the camera moves, one line per moment
+- `tools/song.py` writes the song, "Easy Does It" (`audio/`)
+- `js/main.js` buttons, slate, and putting it together
 - `js/input.js` tilt, shared with Miles Likes to Go Fast
 
 An original rider and hillside, inspired by one-take mountain bike film segments.
