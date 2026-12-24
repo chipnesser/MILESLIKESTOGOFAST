@@ -1,0 +1,18 @@
+# One Shot
+
+A mountain bike trick run: twelve jumps, one bike swap, one take. By Chip and Miles. Open `index.html`; nothing to install.
+
+| Do this | Touch | Keyboard |
+|---|---|---|
+| Crouch, then pop | Hold the big button, let go at the white line | Space |
+| Flip | Tilt the phone, or Back / Front | Left / Right |
+| Tricks in the air | Whip, Bars, Superman, 360 | Z X C V |
+| Bike swap | Tap as you reach the second bike | Space |
+
+- `js/course.js` the jumps. Change the list at the top to change the run.
+- `js/ride.js` the rules and scoring, with no graphics
+- `js/rider.js` the bike and rider, `js/scene.js` the hillside, `js/sound.js` sounds and music
+- `js/main.js` camera, buttons and slate
+- `js/input.js` tilt, shared with Miles Likes to Go Fast
+
+An original rider and hillside, inspired by one-take mountain bike film segments.
