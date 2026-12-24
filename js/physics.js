@@ -5,13 +5,15 @@
   const SKI = { top: 42, push: 9, brake: 11, grip: 15, windOn: 3, windOff: 4.5, reverse: 4, tightest: 8, drift: 3.2, wide: 5, water: true };
   // braking for you: from = how much help you must need, ahead = seconds it looks ahead, over = how much too fast (1 = perfect), push = how hard
   const HELP = { from: .28, ahead: .2, over: 1.5, push: .35 };
+  // gas and brake together while turning = skid. brake = how much braking is left, swing = extra turn, follow = how slowly the car goes where it points, most = biggest angle
+  const SKID = { brake: .5, swing: .5, follow: 2.6, most: .42 };
   const RIDES = { car: CAR, jetski: SKI }, rideOf = T => RIDES[T.def.ride] || CAR;
   let tune = {}; // the player's chosen car, from garage-cars.js
   const wrap = Track.wrap;
   const accelAt = (v, R = CAR) => Math.max(0, R.push * (1 - (v / R.top) ** 2)) + .05;
   function spawn(T, s) {
     const p = T.at(s);
-    return { x: p.x, y: p.y, z: p.z, h: p.h, dir: p.h, v: 0, steer: 0, i: Math.floor(((s % T.L) + T.L) % T.L / T.ds) % T.n, s: ((s % T.L) + T.L) % T.L, d: 0, slip: 0, grass: false, hit: 0, hitCool: 0, travelled: 0, boost: 1, gripUp: 1, up: 0, vy: 0, jumped: 0, landed: 0 };
+    return { x: p.x, y: p.y, z: p.z, h: p.h, dir: p.h, v: 0, steer: 0, i: Math.floor(((s % T.L) + T.L) % T.L / T.ds) % T.n, s: ((s % T.L) + T.L) % T.L, d: 0, slip: 0, grass: false, hit: 0, hitCool: 0, travelled: 0, boost: 1, gripUp: 1, skid: 0, up: 0, vy: 0, jumped: 0, landed: 0 };
   }
   // input: {steer -1..1, gas 0..1, brake 0..1, auto: the game is driving}; help: 0..1 from the adaptive coach
   function step(c, T, input, help, pace, dt) {
@@ -23,16 +25,19 @@
     const grip = CAR.grip * c.gripUp * (1 + help * .4) * (grass ? .5 + mud * .3 : 1);
     const here = T.at(c.s);
     let gas = input.gas, brake = input.brake;
+    // skid: builds quickly, fades over half a second so the car settles instead of snapping straight
+    const both = !wet && !air && gas > .3 && brake > .3, sliding = both && c.v > 9 && Math.abs(c.steer) > .12;
+    c.skid = Math.max(0, Math.min(1, (c.skid || 0) + (sliding ? dt * 5 : -dt * 2)));
     // helper: a late grab at the brakes when you are far too fast for the corner you are arriving at.
     // It steps in late and gently on purpose, so running wide and hitting a wall can still happen.
     c.helping = false;
-    if (help > HELP.from && c.v > 14) {
+    if (help > HELP.from && c.v > 14 && !sliding) {
       const auto = input.auto, vi = Math.floor(((c.s + c.v * (auto ? .35 : HELP.ahead)) % T.L) / T.ds) % T.n;
       if (c.v > pace.v[vi] * (auto ? 1.02 : HELP.over - help * .3)) { c.helping = !input.brake; gas = 0; brake = Math.max(brake, auto ? .75 : HELP.push + help * .3); }
     }
     let a = 0;
     if (gas) a += Math.max(gas < 1 ? -2 : 0, accelAt(c.v / (c.boost * (.45 + .55 * gas)), CAR)) * c.boost * gas * (grass ? .4 + mud * .45 : 1) * (air ? .2 : 1);
-    if (brake) a -= c.v > .5 ? CAR.brake * brake * (grass ? .6 : 1) : (gas ? 0 : 5);
+    if (brake) a -= c.v > .5 ? CAR.brake * brake * (both && !c.helping ? SKID.brake : 1) * (grass ? .6 : 1) : (gas ? 0 : 5);
     if (!gas && !brake) a -= Math.sign(c.v) * 2.2;
     a -= c.v * Math.abs(c.v) * .0004 + here.slope * 6;
     a -= Math.abs(c.steer) * Math.min(1, c.v / 30) * 2.5;
@@ -52,8 +57,11 @@
       turn += t * w; const cap = grip * 1.2 / Math.max(6, v); turn = Math.max(-Math.max(cap, Math.abs(c.steer * bend * v)), Math.min(Math.max(cap, Math.abs(c.steer * bend * v)), turn));
     }
     if (air) turn *= .25;
+    if (sliding) turn *= 1 + c.skid * SKID.swing;
     c.h += turn * dt; c.turn = turn;
-    c.dir += wrap(c.h - c.dir) * Math.min(1, dt * (air ? .5 : CAR.drift || (grass ? 3.5 : 9)));
+    const follow = CAR.drift || (grass ? 3.5 : 9);
+    c.dir += wrap(c.h - c.dir) * Math.min(1, dt * (air ? .5 : Math.min(follow, follow + (SKID.follow - follow) * c.skid)));
+    if (c.skid) c.h = c.dir + Math.max(-SKID.most, Math.min(SKID.most, wrap(c.h - c.dir)));
     c.slip = wrap(c.h - c.dir);
     c.x += Math.sin(c.dir) * v * dt; c.z -= Math.cos(c.dir) * v * dt;
     const oldS = c.s, q = T.locate(c.x, c.z, c.i); c.i = q.i; c.s = q.s; c.d = q.d;

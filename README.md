@@ -9,6 +9,7 @@ A first-person racing game that runs in a web browser. Designed by Miles.
 | Gas / brake | Up / Down | Pedals on screen |
 | Steer | Left / Right | Tilt (on by default), or arrows on screen |
 | Gas and brake by tilting | | Set Tilt to "steer + gas", then tip the top away or toward you |
+| Skid | Up + Down while turning | Gas + brake while turning |
 | Change view | C | Camera button |
 | Pause / reset | P / R | Pause button |
 | Music / car sounds | M / N | Pause button |

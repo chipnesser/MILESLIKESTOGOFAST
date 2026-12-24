@@ -183,7 +183,7 @@
     if (me.jumped) toast('Big air!', '', 1100); if (me.landed) { shake = .35; Sound.splash(); spray(me.x, waterAt(me.x, me.z), me.z, me.h, me.v, 0, 22); }
     if (me.grass && !wasGrass) offs++; wasGrass = me.grass;
     const line = gridX + (lap) * T.L; if (me.travelled >= line) { if (lap === 0) { lap = 1; lapT = 0; crashes = offs = 0; toast(LAPS > 1 ? 'Lap 1 of ' + LAPS : 'One lap. Go!', 'The clock is running'); Sound.beep(true); } else endLap(); }
-    const facing = Math.abs(Track.wrap(T.at(me.s).h - me.h)); stuck = facing > 1.9 || (Math.abs(me.v) < 1.2 && inp.gas) ? stuck + dt : 0; if (stuck > 1.6) { toast(facing > 1.9 ? 'Wrong way!' : 'Back on track', '', 1200); reset(); }
+    const facing = Math.abs(Track.wrap(T.at(me.s).h - me.h)); stuck = facing > 1.9 || (Math.abs(me.v) < 1.2 && inp.gas && !inp.brake) ? stuck + dt : 0; if (stuck > 1.6) { toast(facing > 1.9 ? 'Wrong way!' : 'Back on track', '', 1200); reset(); }
   }
   let hudT = 0, helpT = 0, hold = 0; // hold: seconds left while the phone is being turned
   function hud(force) {
